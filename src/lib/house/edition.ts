@@ -45,3 +45,17 @@ export const fetchHouseArticle = (entryId: number) => {
   if (!key) throw new Error('HOUSE_MINIFLUX_KEY is not set')
   return fetchReaderArticle(key, entryId)
 }
+
+// The house account signs in like anyone (its username is its owner's login, so it isn't renamed); wherever
+// the site names the signed-in reader, the house account is shown as the redacción.
+export const HOUSE_DISPLAY_NAME = 'la redacción'
+
+export const readerDisplayName = async (reader: { userId: number; username: string }) => {
+  const key = getHouseKey()
+  if (!key) return reader.username
+  try {
+    return (await resolveHouseUserId(key)) === reader.userId ? HOUSE_DISPLAY_NAME : reader.username
+  } catch {
+    return reader.username
+  }
+}
