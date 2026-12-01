@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Providers>
         {/* tally: first-party analytics (page views, Web Vitals, errors; no cookies, no IP). ~/dobby/tally */}
         <Script
-          src="https://tally.goldenfrijoles.com/t.js"
+          src="https://tally.despachobonsai.com/t.js"
           data-site="editorial-panfleto"
           strategy="afterInteractive"
         />

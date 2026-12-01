@@ -17,7 +17,7 @@ import { connectReader } from '../actions'
 
 export const dynamic = 'force-dynamic'
 
-const PANFLETO_SETTINGS_URL = 'https://app.panfleto.win/integrations'
+const PANFLETO_SETTINGS_URL = 'https://app.panfleto.com.mx/integrations'
 
 const errors: Record<string, string> = {
   caido:

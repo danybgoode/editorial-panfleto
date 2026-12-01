@@ -36,7 +36,7 @@ const mapComment = (node: PanfletoComment): HNComment => ({
 export async function fetchPanfletoCommentThread(url: string): Promise<HNThread | null> {
   try {
     const response = await fetch(
-      `https://app.panfleto.win/v1/comments?url=${encodeURIComponent(url)}`,
+      `https://app.panfleto.com.mx/v1/comments?url=${encodeURIComponent(url)}`,
       {
         next: { revalidate: 600 },
         signal: AbortSignal.timeout(10000),

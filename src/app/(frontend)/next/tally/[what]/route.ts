@@ -3,7 +3,7 @@ import { getPayload, type Where } from 'payload'
 
 import configPromise from '@payload-config'
 
-// GET /next/tally/{summary|members|log}: the editorial team in tally (tally.goldenfrijoles.com, the owner's
+// GET /next/tally/{summary|members|log}: the editorial team in tally (tally.despachobonsai.com, the owner's
 // analytics app). Daniel asked for it on 2026-11-27 ("members lists have to be available in all projects").
 // tally calls it server-side with `Authorization: Bearer $TALLY_CONNECTOR_KEY` and stores nothing. A missing,
 // wrong or unset key is a plain 404. Read-only, through Payload's local API with overrideAccess (operator view).

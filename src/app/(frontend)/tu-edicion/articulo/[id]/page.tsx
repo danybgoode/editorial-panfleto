@@ -135,7 +135,7 @@ export default async function PersonalizedArticlePage({ params }: PageProps) {
           </Link>
           <a
             className="tu-edicion-source-link text-xs underline"
-            href={`https://app.panfleto.win/entry/${entryId}`}
+            href={`https://app.panfleto.com.mx/entry/${entryId}`}
             rel="noopener noreferrer"
             target="_blank"
             title="Abrir en Mi Lector"

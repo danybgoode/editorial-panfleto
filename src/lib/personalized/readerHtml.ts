@@ -449,7 +449,7 @@ export const extractReadableArticleHtml = (pageHtml: string): string => {
 
 const SOURCE_HEADERS = {
   Accept: 'text/html,application/xhtml+xml',
-  'User-Agent': 'Mozilla/5.0 (compatible; PanfletoReader/1.0; +https://panfleto.win)',
+  'User-Agent': 'Mozilla/5.0 (compatible; PanfletoReader/1.0; +https://panfleto.com.mx)',
 }
 
 export const fetchOriginalArticleHtml = async (

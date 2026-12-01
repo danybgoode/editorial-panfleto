@@ -24,7 +24,7 @@ export const fetchCache = 'force-no-store'
 
 const STACK_SIZE = 4
 const OTHER_SOURCES = 6
-const MANAGE_HREF = (feedId: number) => `https://app.panfleto.win/feed/${feedId}/entries`
+const MANAGE_HREF = (feedId: number) => `https://app.panfleto.com.mx/feed/${feedId}/entries`
 
 type PageProps = {
   params: Promise<{ feedId: string }>
