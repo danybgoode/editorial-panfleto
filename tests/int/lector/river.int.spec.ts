@@ -55,3 +55,14 @@ describe('groupRiverByDay', () => {
     expect(groupRiverByDay([item('nope')], now)).toEqual([])
   })
 })
+
+describe('mergeRivers', () => {
+  it('interleaves both sources newest first and caps the length', async () => {
+    const { mergeRivers, RIVER_LIMIT } = await import('@/lib/lector/sources')
+    const a = [item('2026-12-01T10:00:00Z', 'a1'), item('2026-11-30T10:00:00Z', 'a2')]
+    const h = [{ ...item('2026-12-01T12:00:00Z', 'h1'), external: true }]
+    expect(mergeRivers(a, h).map((i) => i.key)).toEqual(['h1', 'a1', 'a2'])
+    const many = Array.from({ length: RIVER_LIMIT + 5 }, (_, i) => item(new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(), `m${i}`))
+    expect(mergeRivers(many)).toHaveLength(RIVER_LIMIT)
+  })
+})

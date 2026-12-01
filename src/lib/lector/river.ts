@@ -5,6 +5,8 @@
 // own Miniflux river, with "Lector completo" one click away at app.panfleto.com.mx.
 
 export type RiverItem = {
+  // Links to the original publisher rather than a page on this site.
+  external?: boolean
   href: string
   key: string
   publishedAt: string

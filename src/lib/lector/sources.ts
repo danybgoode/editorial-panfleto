@@ -9,9 +9,11 @@ import type { RiverItem } from './river'
 
 export const RIVER_LIMIT = 80
 
-// The house river: every published article, newest first. Originals from the newsroom and pieces imported
-// from the validated sources (champion327) both live in Payload, each with a full article page.
-export const loadHouseRiver = async (): Promise<RiverItem[]> => {
+// The house river: the newsroom's published articles (each with its own page here) merged with the validated
+// sources the redacción follows in Miniflux (champion327, read with HOUSE_MINIFLUX_KEY). Imported pieces
+// wait as drafts for an editor, so the sources themselves are what keeps this river current; their rows link
+// to the original publisher — the full in-site reader view is for signed-in readers.
+const loadPublishedArticles = async (): Promise<RiverItem[]> => {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: 'articles',
@@ -32,6 +34,47 @@ export const loadHouseRiver = async (): Promise<RiverItem[]> => {
       source: doc.meta?.minifluxSourceTitle || 'Panfleto',
       title: doc.headline as string,
     }))
+}
+
+const HOUSE_RIVER_TIMEOUT_MS = 8000
+
+const loadHouseSources = async (): Promise<RiverItem[]> => {
+  const key = process.env.HOUSE_MINIFLUX_KEY?.trim()
+  if (!key) return []
+  const params = new URLSearchParams({ direction: 'desc', limit: String(RIVER_LIMIT), order: 'published_at' })
+  params.append('status', 'unread')
+  params.append('status', 'read')
+  const data = await minifluxFetchAs<{ entries?: ReaderEntry[] }>(key, `/entries?${params.toString()}`, {
+    timeoutMs: HOUSE_RIVER_TIMEOUT_MS,
+  })
+  return (data.entries || [])
+    .filter((entry) => entry.url && entry.title)
+    .map((entry) => ({
+      external: true,
+      href: entry.url as string,
+      key: `h-${entry.id}`,
+      publishedAt: entry.published_at,
+      source: entry.feed?.title || '',
+      title: entry.title,
+    }))
+}
+
+// Newest first across both; either half failing leaves the other (a down reader never empties the page).
+export const mergeRivers = (...rivers: RiverItem[][]) =>
+  rivers
+    .flat()
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, RIVER_LIMIT)
+
+export const loadHouseRiver = async (): Promise<RiverItem[]> => {
+  const [articles, sources] = await Promise.allSettled([loadPublishedArticles(), loadHouseSources()])
+  if (sources.status === 'rejected') {
+    console.error('[lector] house sources failed', { message: String(sources.reason) })
+  }
+  return mergeRivers(
+    articles.status === 'fulfilled' ? articles.value : [],
+    sources.status === 'fulfilled' ? sources.value : [],
+  )
 }
 
 const READER_RIVER_TIMEOUT_MS = 8000
