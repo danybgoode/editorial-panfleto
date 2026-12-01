@@ -9,6 +9,9 @@ import { getEditionStore } from '@/lib/personalized/store'
 // built from the redacción's validated sources (the champion327 account, read with HOUSE_MINIFLUX_KEY).
 // It is what every signed-out visitor's Portada shows, and the default layer a new reader follows.
 
+// The cookie that hides the Edición Panfleto band on a reader's own Portada ('0' = hidden).
+export const HOUSE_LAYER_COOKIE = 'panfleto_capa'
+
 export const getHouseKey = () => process.env.HOUSE_MINIFLUX_KEY?.trim() || null
 
 let houseUserId: number | null = null

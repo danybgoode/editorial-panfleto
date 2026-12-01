@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { ReaderTokenRejected, rebuildEdition } from '@/lib/personalized/edition'
 import { readerEditionSource } from '@/lib/personalized/load'
 import { isPersonalizedEditionEnabled, resolvePersonalizedReader } from '@/lib/personalized/resolver'
+import { HOUSE_LAYER_COOKIE } from '@/lib/house/edition'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { getEditionStore } from '@/lib/personalized/store'
 
@@ -42,8 +43,6 @@ export async function refreshReaderEdition(
 
 // The Edición Panfleto layer on a reader's own Portada (Panfleto consolidation P4): on by default, one switch
 // to hide or bring back. Remembered per browser.
-export const HOUSE_LAYER_COOKIE = 'panfleto_capa'
-
 export async function setHouseLayer(formData: FormData) {
   const show = formData.get('show') === '1'
   const cookieStore = await cookies()

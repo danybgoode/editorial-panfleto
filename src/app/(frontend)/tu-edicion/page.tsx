@@ -12,13 +12,13 @@ import { RefreshEditionButton } from '@/components/Editorial/RefreshEditionButto
 import { formatAge } from '@/components/Editorial/StoryCard'
 import { MinifluxRequestError } from '@/lib/miniflux/client'
 import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personalized/edition'
-import { loadHouseEdition } from '@/lib/house/edition'
+import { HOUSE_LAYER_COOKIE, loadHouseEdition } from '@/lib/house/edition'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { formatEditorialDate } from '@/utilities/editorial'
 
-import { HOUSE_LAYER_COOKIE, setHouseLayer } from './actions'
+import { setHouseLayer } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
