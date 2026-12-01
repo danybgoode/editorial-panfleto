@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Menu, SearchIcon, X } from 'lucide-react'
 import { getSectionHref } from '@/utilities/editorial'
 import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
+import { ModeSwitch } from '@/components/Lector/ModeSwitch'
 
 // The personalized edition's front door. Signed out, it opens the sign-in page; signed in, the edition.
 // The header is static and cached for everyone, so "signed in" comes from a readable hint cookie set at
@@ -66,6 +67,7 @@ export const HeaderNav: React.FC<{
       <nav aria-label="Secciones principales" className="site-nav ep-container">
         <div className="site-nav__links">{nav}{sourcesLink}</div>
         <div className="site-nav__tools">
+          <ModeSwitch />
           {showEditionLink &&
             (signedIn ? (
               <>
