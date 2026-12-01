@@ -66,3 +66,13 @@ describe('mergeRivers', () => {
     expect(mergeRivers(many)).toHaveLength(RIVER_LIMIT)
   })
 })
+
+describe('makeExcerpt', () => {
+  it('drops bare URLs so a summary never carries one unbreakable word', async () => {
+    const { makeExcerpt } = await import('@/lib/personalized/ranking')
+    expect(
+      makeExcerpt('<p>https://www.nytimes.com/2026/12/01/world/middleeast/israel-war-crimes-lebanon-un.html The United Nations said</p>'),
+    ).toBe('The United Nations said')
+    expect(makeExcerpt('Read more at http://a.mx/x and later')).toBe('Read more at and later')
+  })
+})
