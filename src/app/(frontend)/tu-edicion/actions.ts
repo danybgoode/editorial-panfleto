@@ -39,3 +39,22 @@ export async function refreshReaderEdition(
     return { status: 'error' }
   }
 }
+
+// The Edición Panfleto layer on a reader's own Portada (Panfleto consolidation P4): on by default, one switch
+// to hide or bring back. Remembered per browser.
+export const HOUSE_LAYER_COOKIE = 'panfleto_capa'
+
+export async function setHouseLayer(formData: FormData) {
+  const show = formData.get('show') === '1'
+  const cookieStore = await cookies()
+  if (show) cookieStore.delete(HOUSE_LAYER_COOKIE)
+  else
+    cookieStore.set(HOUSE_LAYER_COOKIE, '0', {
+      maxAge: 60 * 60 * 24 * 365,
+      path: '/',
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    })
+  revalidatePath('/tu-edicion')
+  redirect('/tu-edicion')
+}

@@ -43,8 +43,8 @@ export async function GET(request: NextRequest) {
   if (outcome.kind === 'linked_elsewhere') return fail('vinculada')
   if (outcome.kind !== 'ok') return fail('caido')
 
-  // A brand-new account goes to its own edition; a returning reader goes back where they were.
-  const destination = outcome.account.created ? '/tu-edicion?bienvenida=1' : tx.returnTo
+  // A brand-new account picks its sources first; a returning reader goes back where they were.
+  const destination = outcome.account.created ? '/bienvenida' : tx.returnTo
   const response = NextResponse.redirect(new URL(destination, request.url), 303)
   writeReaderSession(response, outcome.account, secret)
   response.cookies.delete({ name: TX_COOKIE, path: '/auth' })

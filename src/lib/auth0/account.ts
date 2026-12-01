@@ -23,6 +23,8 @@ export const requestReaderAccount = async (identity: VerifiedIdentity): Promise<
       body: JSON.stringify({
         email: identity.email,
         email_verified: identity.emailVerified,
+        // New accounts pick their sources on /bienvenida instead of receiving the fixed starter list.
+        starter: false,
         sub: identity.sub,
       }),
       cache: 'no-store',

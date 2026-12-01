@@ -1,24 +1,41 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import React from 'react'
 
 import { EditionFront } from '@/components/Edition/EditionFront'
+import { HouseBand } from '@/components/Edition/HouseBand'
 import { EarlierDays } from '@/components/Editorial/EntryList'
 import { RefreshEditionButton } from '@/components/Editorial/RefreshEditionButton'
 import { formatAge } from '@/components/Editorial/StoryCard'
 import { MinifluxRequestError } from '@/lib/miniflux/client'
 import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personalized/edition'
+import { loadHouseEdition } from '@/lib/house/edition'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { formatEditorialDate } from '@/utilities/editorial'
 
+import { HOUSE_LAYER_COOKIE, setHouseLayer } from './actions'
+
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
 // Loading lives outside the component: it reads the clock and may schedule the stale edition's refresh.
+// The house layer never blocks or breaks the reader's own edition.
+async function loadHouse(now: number) {
+  try {
+    const house = await loadHouseEdition(now)
+    if (house?.refresh) after(house.refresh)
+    return house?.edition ?? null
+  } catch (error) {
+    console.error('[tu-edicion] house layer failed', { message: String(error) })
+    return null
+  }
+}
+
 async function loadPage(cookieValue: string | undefined) {
   const now = Date.now()
 
@@ -44,12 +61,25 @@ async function loadPage(cookieValue: string | undefined) {
   }
 }
 
-export default async function PersonalizedEditionPage() {
-  const cookieValue = (await cookies()).get(SESSION_COOKIE)?.value
+// Both editions read the same clock, outside render.
+async function loadPageWithHouse(cookieValue: string | undefined) {
+  const now = Date.now()
+  return Promise.all([loadPage(cookieValue), loadHouse(now)])
+}
+
+export default async function PersonalizedEditionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bienvenida?: string }>
+}) {
+  const cookieStore = await cookies()
+  const cookieValue = cookieStore.get(SESSION_COOKIE)?.value
   const reader = resolvePersonalizedReader(cookieValue)
   if (!reader) redirect('/')
 
-  const { failure, loaded, now } = await loadPage(cookieValue)
+  const { bienvenida } = await searchParams
+  const showHouse = cookieStore.get(HOUSE_LAYER_COOKIE)?.value !== '0'
+  const [{ failure, loaded, now }, house] = await loadPageWithHouse(cookieValue)
   if (failure === 'rejected') redirect('/tu-edicion/salir')
 
   const edition = loaded?.edition
@@ -89,12 +119,31 @@ export default async function PersonalizedEditionPage() {
           </p>
         </section>
       ) : !lead ? (
-        <section className="empty-state ep-container">
-          <p>Tus fuentes no publicaron nada en las últimas 24 horas.</p>
-        </section>
+        // Never an empty Portada: while a new reader's sources arrive (or if they publish nothing), the
+        // Edición Panfleto fills the page.
+        <>
+          <section className="empty-state ep-container">
+            <p>
+              {bienvenida
+                ? `Estamos suscribiendo tus ${bienvenida} fuentes. Tu edición aparece en un par de minutos; mientras, la Edición Panfleto.`
+                : 'Tus fuentes no publicaron nada en las últimas 24 horas. Mientras, la Edición Panfleto.'}{' '}
+              <Link href="/bienvenida">Elegir fuentes</Link>
+            </p>
+          </section>
+          {house && <EditionFront base="/edicion" edition={house} now={now} />}
+        </>
       ) : (
         <>
+          {house && showHouse && <HouseBand edition={house} hide={setHouseLayer} now={now} />}
           <EditionFront base="/tu-edicion" edition={edition} now={now} />
+          {!showHouse && (
+            <form action={setHouseLayer} className="ep-container house-band__restore">
+              <input name="show" type="hidden" value="1" />
+              <button className="underline" type="submit">
+                Mostrar la Edición Panfleto en mi portada
+              </button>
+            </form>
+          )}
 
           <EarlierDays before={new Date(edition.generatedAt).getTime() - DAY_MS} />
         </>
