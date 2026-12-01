@@ -51,10 +51,10 @@ export const HeaderNav: React.FC<{
     </>
   )
 
-  const sourcesLink = showEditionLink && (
+  const sourcesLink = (
     <Link
       className="site-nav__sources"
-      href={SOURCES_HREF}
+      href={signedIn ? SOURCES_HREF : '/fuentes'}
       onClick={() => setOpen(false)}
       prefetch={false}
     >

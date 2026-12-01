@@ -3,7 +3,7 @@ import React from 'react'
 
 import type { EditionStory } from '@/lib/personalized/ranking'
 
-import { formatAge, safeHref } from './StoryCard'
+import { articleHref, type EditionBase, formatAge, safeHref } from './StoryCard'
 import { StoryImage } from './StoryImage'
 
 // "Más de tu edición" at the foot of an article. Picture on top, text underneath: on a phone the headline gets
@@ -39,10 +39,18 @@ function StoryLink({
   )
 }
 
-export function RelatedStories({ now, stories }: { now: number; stories: EditionStory[] }) {
+export function RelatedStories({
+  base,
+  now,
+  stories,
+}: {
+  base?: EditionBase
+  now: number
+  stories: EditionStory[]
+}) {
   const items = stories.flatMap((story) => {
     const internal = Boolean(story.id)
-    const href = story.id ? `/tu-edicion/articulo/${story.id}` : safeHref(story.url)
+    const href = story.id ? articleHref(story.id, base) : safeHref(story.url)
     return href ? [{ href, internal, story }] : []
   })
 
