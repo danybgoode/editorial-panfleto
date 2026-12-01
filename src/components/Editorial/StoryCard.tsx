@@ -12,14 +12,23 @@ import { StoryImage } from './StoryImage'
 
 export const safeHref = (url: string) => (/^https?:\/\//i.test(url) ? url : undefined)
 
-export const sourceHref = (feedId: number) => `/tu-edicion/fuente/${feedId}`
+// Which edition a card belongs to: the reader's own (private, signed in) or the house edition on the public
+// front page. Only the links differ: a house story opens the public reader view, a house source the catalog.
+export type EditionBase = '/edicion' | '/tu-edicion'
+
+export const sourceHref = (feedId: number, base: EditionBase = '/tu-edicion') =>
+  base === '/edicion' ? `/fuentes#f-${feedId}` : `/tu-edicion/fuente/${feedId}`
+
+export const articleHref = (id: number, base: EditionBase = '/tu-edicion') => `${base}/articulo/${id}`
 
 // A source's name links to its page; the arrow beside it opens the story at the publisher.
 export function SourceByline({
+  base,
   feedId,
   feedTitle,
   url,
 }: {
+  base?: EditionBase
   feedId?: number
   feedTitle: string
   url?: string
@@ -28,7 +37,7 @@ export function SourceByline({
   return (
     <span className="source-byline">
       {feedId ? (
-        <Link className="source-byline__name" href={sourceHref(feedId)} prefetch={false}>
+        <Link className="source-byline__name" href={sourceHref(feedId, base)} prefetch={false}>
           {feedTitle}
         </Link>
       ) : (
@@ -58,7 +67,7 @@ export const formatAge = (publishedAt: string, now: number) => {
 }
 
 // Which signal placed the story, as the spike's rendered edition showed it.
-export function StorySignals({ story }: { story: EditionStory }) {
+export function StorySignals({ base, story }: { base?: EditionBase; story: EditionStory }) {
   const commentsHref = safeHref(story.commentsUrl)
   const reasons: React.ReactNode[] = []
 
@@ -69,7 +78,7 @@ export function StorySignals({ story }: { story: EditionStory }) {
         {story.sourceFeeds.map((source, index) => (
           <React.Fragment key={source.feedId}>
             {index > 0 && ', '}
-            <Link href={sourceHref(source.feedId)} prefetch={false}>
+            <Link href={sourceHref(source.feedId, base)} prefetch={false}>
               {source.title}
             </Link>
           </React.Fragment>
@@ -107,6 +116,7 @@ export function StorySignals({ story }: { story: EditionStory }) {
 }
 
 export function StoryCard({
+  base,
   className,
   now,
   placeholder = true,
@@ -115,6 +125,7 @@ export function StoryCard({
   story,
   variant = 'compact',
 }: {
+  base?: EditionBase
   className?: string
   now: number
   // Show one of our placeholders when the story has no usable picture (false: no image slot at all).
@@ -126,7 +137,7 @@ export function StoryCard({
   variant?: 'compact' | 'lead' | 'list' | 'stream'
 }) {
   const href = safeHref(story.url)
-  const articleHref = story.id ? `/tu-edicion/articulo/${story.id}` : href
+  const storyHref = story.id ? articleHref(story.id, base) : href
 
   return (
     <article
@@ -138,11 +149,11 @@ export function StoryCard({
         className,
       )}
     >
-      {showImage && articleHref && (placeholder || isUsableImageUrl(story.imageUrl)) && (
+      {showImage && storyHref && (placeholder || isUsableImageUrl(story.imageUrl)) && (
         <Link
           aria-label={story.title}
           className="editorial-card__image"
-          href={articleHref}
+          href={storyHref}
           tabIndex={-1}
         >
           <StoryImage
@@ -159,7 +170,7 @@ export function StoryCard({
         </div>
         <h2 className="editorial-card__headline">
           {story.id ? (
-            <Link href={`/tu-edicion/articulo/${story.id}`}>{story.title}</Link>
+            <Link href={articleHref(story.id, base)}>{story.title}</Link>
           ) : href ? (
             <a href={href} rel="noopener noreferrer" target="_blank">
               {story.title}
@@ -170,10 +181,10 @@ export function StoryCard({
         </h2>
         {showSummary && story.excerpt && <p className="editorial-card__summary">{story.excerpt}</p>}
         <div className="editorial-byline">
-          <SourceByline feedId={story.feedId} feedTitle={story.feedTitle} url={story.url} />
+          <SourceByline base={base} feedId={story.feedId} feedTitle={story.feedTitle} url={story.url} />
           <time dateTime={story.publishedAt}>{formatAge(story.publishedAt, now)}</time>
         </div>
-        <StorySignals story={story} />
+        <StorySignals base={base} story={story} />
       </div>
     </article>
   )
