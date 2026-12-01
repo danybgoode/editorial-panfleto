@@ -3133,3 +3133,36 @@
   font-family: var(--ep-sans);
   font-size: 0.85rem;
 }
+
+/* ── Long words never escape their column ─────────────────────────────────────────────────────────────
+   Grid and flex items default to min-width: auto, so one unbreakable token (a URL, a long hashtag, a
+   German compound) sets the item's minimum width and the text runs into the next column. Every card-like
+   item may shrink, and its text breaks such a token only when it has to. One rule here instead of a
+   min-width patch per layout. */
+.editorial-card,
+.editorial-card__body,
+.edition-band__item,
+.edition-top > *,
+.edition-row > *,
+.edition-section__body > *,
+.edition-section__tiles > *,
+.edition-section__columns > *,
+.edition-section__list > *,
+.edition-sections > *,
+.edition-pairs > *,
+.lead-package > *,
+.related-story,
+.ranked-list li > div,
+.lector-river__row > * {
+  min-width: 0;
+}
+
+.editorial-card__headline,
+.editorial-card__summary,
+.edition-band__item,
+.ranked-list__title,
+.related-story,
+.lector-river__title,
+.source-byline {
+  overflow-wrap: break-word;
+}

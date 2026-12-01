@@ -122,6 +122,9 @@ export const canonicalURL = (url: string) =>
 
 export const makeExcerpt = (html: string) => {
   const text = decodeEntities(html.replace(/<[^>]+>/g, ' '))
+    // A bare URL is noise in a summary (feeds often open with their own permalink), and as one unbreakable
+    // word it is what pushed card text out of its column.
+    .replace(/\bhttps?:\/\/\S+/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   if (text.length <= EXCERPT_LENGTH) return text
