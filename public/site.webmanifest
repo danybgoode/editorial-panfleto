@@ -1,7 +1,7 @@
 {
-  "name": "PANFLETO",
-  "short_name": "PANFLETO",
-  "description": "Periodismo, ensayo y cultura publica desde PANFLETO.",
+  "name": "Panfleto",
+  "short_name": "Panfleto",
+  "description": "Las noticias del día, ordenadas por cuántos medios las cubren. Tu portada y tu lector, sin algoritmo.",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -16,5 +16,9 @@
   ],
   "theme_color": "#fbfaf7",
   "background_color": "#fbfaf7",
-  "display": "standalone"
+  "display": "standalone",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "es"
 }
