@@ -3153,10 +3153,15 @@
 .lead-package > *,
 .related-story,
 .ranked-list li > div,
-.lector-river__row > * {
+.lector-river__row > *,
+.edition-band__item > *,
+.editorial-card__body > * {
   min-width: 0;
 }
 
+/* `anywhere`, not `break-word`: only `anywhere` lowers the element's min-content width, and min-content is
+   what an auto grid track (like .edition-band__item's own) sizes itself to. With break-word the text wraps
+   but the track still grows to the long token, and every sibling overflows with it. */
 .editorial-card__headline,
 .editorial-card__summary,
 .edition-band__item,
@@ -3164,5 +3169,5 @@
 .related-story,
 .lector-river__title,
 .source-byline {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
