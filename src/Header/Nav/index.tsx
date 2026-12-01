@@ -10,9 +10,20 @@ import { Menu, SearchIcon, X } from 'lucide-react'
 import { getSectionHref } from '@/utilities/editorial'
 import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 
-// The personalized edition's front door (fluxonline personalized-edition). It points at the connect page,
-// which also sends an already-connected reader on to their edition, so the header stays static and cached.
-const EDITION_HREF = '/tu-edicion/conectar'
+// The personalized edition's front door. Signed out, it opens the sign-in page; signed in, the edition.
+// The header is static and cached for everyone, so "signed in" comes from a readable hint cookie set at
+// sign-in (lib/auth0/cookies.ts); it grants nothing, every page with reader data opens the sealed session.
+const EDITION_HREF = '/tu-edicion'
+const SIGN_IN_HREF = '/tu-edicion/conectar'
+const SIGNED_IN_HINT = 'panfleto_sesion=1'
+
+const useSignedIn = () => {
+  const [signedIn, setSignedIn] = React.useState(false)
+  React.useEffect(() => {
+    setSignedIn(document.cookie.split('; ').includes(SIGNED_IN_HINT))
+  }, [])
+  return signedIn
+}
 // Link to the reader (panfleto-reader)
 const READER_HREF = 'https://app.panfleto.com.mx/feeds'
 // The reader's own subscriptions; like the edition link, it sends a visitor without a session to connect.
@@ -24,6 +35,7 @@ export const HeaderNav: React.FC<{
   showEditionLink: boolean
 }> = ({ data, sections, showEditionLink }) => {
   const [open, setOpen] = React.useState(false)
+  const signedIn = useSignedIn()
   const navItems = data?.navItems || []
   const nav = (
     <>
@@ -54,11 +66,26 @@ export const HeaderNav: React.FC<{
       <nav aria-label="Secciones principales" className="site-nav ep-container">
         <div className="site-nav__links">{nav}{sourcesLink}</div>
         <div className="site-nav__tools">
-          {showEditionLink && (
-            <Link className="site-nav__edition" href={EDITION_HREF} prefetch={false}>
-              Tu edición
-            </Link>
-          )}
+          {showEditionLink &&
+            (signedIn ? (
+              <>
+                <Link className="site-nav__edition" href={EDITION_HREF} prefetch={false}>
+                  Tu edición
+                </Link>
+                <form action="/salir" className="site-nav__account" method="post">
+                  <button type="submit">Salir</button>
+                </form>
+              </>
+            ) : (
+              <>
+                <a className="site-nav__account" href={`/entrar?volver=${encodeURIComponent(EDITION_HREF)}`}>
+                  Entrar
+                </a>
+                <Link className="site-nav__edition" href={SIGN_IN_HREF} prefetch={false}>
+                  Crear cuenta
+                </Link>
+              </>
+            ))}
           <Link className="site-nav__reader" href={READER_HREF} prefetch={false}>
             Mi Lector
           </Link>

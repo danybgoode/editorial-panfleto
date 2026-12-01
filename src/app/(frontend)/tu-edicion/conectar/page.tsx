@@ -5,39 +5,43 @@ import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   isPersonalizedEditionEnabled,
   resolvePersonalizedReader,
 } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 
-import { connectReader } from '../actions'
-
 export const dynamic = 'force-dynamic'
 
-const PANFLETO_SETTINGS_URL = 'https://app.panfleto.com.mx/integrations'
+// The sign-in page (Panfleto consolidation P2). One account opens panfleto.com.mx and the reader at
+// app.panfleto.com.mx; signing in here goes through the same Auth0 as the reader's own "Entrar con Auth0".
+// Every place that needs a reader still redirects here, with ?error= when something went wrong.
 
 const errors: Record<string, string> = {
+  auth: 'No pudimos confirmar tu inicio de sesión. Inténtalo de nuevo.',
   caido:
-    'panfleto no está respondiendo ahora mismo. Tu token no tiene nada malo: no lo cambies, inténtalo de nuevo en unos minutos.',
-  config: 'La edición personal no está disponible en este momento.',
-  formato: 'Eso no parece un token de panfleto. Cópialo completo desde Ajustes → Integraciones.',
-  token:
-    'panfleto no reconoce ese token. Puede que lo hayas cambiado: genera o copia el actual en Ajustes → Integraciones.',
+    'panfleto no está respondiendo ahora mismo. Tu cuenta está bien: inténtalo de nuevo en unos minutos.',
+  cancelado: 'Cancelaste el inicio de sesión. Cuando quieras, aquí sigue.',
+  config: 'El inicio de sesión no está disponible en este momento.',
+  token: 'Tu sesión se cerró (la llave se revocó en tu lector). Entra de nuevo y la renovamos.',
+  vencido: 'El inicio de sesión tardó demasiado. Empieza de nuevo.',
+  verifica:
+    'Ya existe una cuenta de panfleto con ese correo. Confirma tu correo (te enviamos un enlace) y vuelve a entrar para unirlas.',
+  vinculada:
+    'Ese correo ya está unido a otra forma de entrar. Usa la que elegiste antes (por ejemplo, Google).',
 }
 
-export default async function ConnectPage({
+export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; volver?: string }>
 }) {
   if (!isPersonalizedEditionEnabled()) notFound()
 
-  const { error } = await searchParams
+  const { error, volver } = await searchParams
   const reader = resolvePersonalizedReader((await cookies()).get(SESSION_COOKIE)?.value)
   const message = error ? errors[error] : undefined
+  const next = encodeURIComponent(volver || '/tu-edicion')
 
   return (
     <div className="ep-container">
@@ -45,53 +49,39 @@ export default async function ConnectPage({
         <p>Tu edición</p>
         <h1>Tus fuentes, como un periódico.</h1>
         <p>
-          Conecta tu cuenta de panfleto y esta portada se arma con los medios que tú sigues: arriba
-          lo que publicaron varios de ellos, no lo último que llegó.
+          Con tu cuenta, esta portada se arma con los medios que tú sigues: arriba lo que publicaron
+          varios de ellos, no lo último que llegó. La misma cuenta abre tu lector.
         </p>
       </section>
 
       {reader ? (
         <section className="empty-state">
           <p>
-            Ya estás conectado como <strong>{reader.username}</strong>.{' '}
+            Ya entraste como <strong>{reader.username}</strong>.{' '}
             <Link href="/tu-edicion">Ir a tu edición</Link>
           </p>
         </section>
       ) : (
         <section className="empty-state grid max-w-xl gap-5">
-          <ol className="grid list-decimal gap-2 pl-5">
-            <li>
-              Abre{' '}
-              <a href={PANFLETO_SETTINGS_URL} rel="noopener noreferrer" target="_blank">
-                panfleto → Ajustes → Integraciones
-              </a>{' '}
-              y genera tu token (o copia el que ya tienes).
-            </li>
-            <li>Pégalo aquí. Es tu misma cuenta: no hay registro ni contraseña nuevos.</li>
-          </ol>
-
           {message && (
             <p className="text-base" role="alert">
               {message}
             </p>
           )}
 
-          <form action={connectReader} className="grid gap-3">
-            <Label htmlFor="token">Token de panfleto</Label>
-            <Input
-              autoComplete="off"
-              id="token"
-              name="token"
-              required
-              spellCheck={false}
-              type="password"
-            />
-            <Button type="submit">Conectar</Button>
-          </form>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <a href={`/unete?volver=${next}`}>Crear mi edición</a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={`/entrar?volver=${next}`}>Ya tengo cuenta</a>
+            </Button>
+          </div>
 
           <p className="text-sm">
-            El token se guarda cifrado en una cookie de este sitio y solo se usa, desde el servidor,
-            para leer tus fuentes. Si lo cambias en panfleto, esta conexión se cierra sola.
+            Entra con Google o con tu correo. Si ya usas panfleto, es la misma cuenta: tus fuentes te
+            esperan. Las cuentas nuevas empiezan con las fuentes que recomienda la redacción, y puedes
+            cambiarlas cuando quieras.
           </p>
         </section>
       )}
@@ -101,5 +91,5 @@ export default async function ConnectPage({
 
 export const metadata: Metadata = {
   robots: { follow: false, index: false },
-  title: 'Conecta tu edición',
+  title: 'Entra a tu edición',
 }

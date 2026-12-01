@@ -375,6 +375,23 @@
   white-space: nowrap;
 }
 
+/* Entrar / Salir: a quiet text link beside the boxed edition link */
+.site-nav__account {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  margin-right: 0.35rem;
+  padding-inline: 0.35rem;
+  white-space: nowrap;
+}
+
+.site-nav__account button {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
 /* "Fuentes" meta link — separated from section links by a rule */
 .site-nav__sources {
   margin-left: 0.5rem;

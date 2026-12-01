@@ -22,7 +22,6 @@ import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { formatEditorialDate, slugify } from '@/utilities/editorial'
 import { cn } from '@/utilities/ui'
 
-import { disconnectReader } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -182,7 +181,7 @@ export default async function PersonalizedEditionPage() {
             <RefreshEditionButton />
           </div>
         )}
-        <form action={disconnectReader}>
+        <form action="/salir" method="post">
           <p>
             Conectado como <strong>{reader.username}</strong> ·{' '}
             <button className="underline" type="submit">
@@ -196,8 +195,8 @@ export default async function PersonalizedEditionPage() {
         <section className="empty-state ep-container">
           <p>
             {failure === 'unavailable'
-              ? 'panfleto no está respondiendo ahora mismo, así que no pudimos armar tu edición. Tu conexión está bien: no cambies tu token. Vuelve a intentarlo en unos minutos.'
-              : 'Algo falló de nuestro lado al armar tu edición. Tu token está bien: no lo cambies. Vuelve a intentarlo en unos minutos.'}
+              ? 'panfleto no está respondiendo ahora mismo, así que no pudimos armar tu edición. Tu cuenta está bien. Vuelve a intentarlo en unos minutos.'
+              : 'Algo falló de nuestro lado al armar tu edición. Vuelve a intentarlo en unos minutos.'}
           </p>
         </section>
       ) : !lead ? (
