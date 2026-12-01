@@ -20,9 +20,15 @@ export const River: React.FC<{ items: RiverItem[]; now?: number }> = ({ items, n
                   {formatRiverTime(item.publishedAt)}
                 </time>
                 <span className="lector-river__source">{item.source}</span>
-                <Link className="lector-river__title" href={item.href} prefetch={false}>
-                  {item.title}
-                </Link>
+                {item.external ? (
+                  <a className="lector-river__title" href={item.href} rel="noopener">
+                    {item.title}
+                  </a>
+                ) : (
+                  <Link className="lector-river__title" href={item.href} prefetch={false}>
+                    {item.title}
+                  </Link>
+                )}
               </li>
             ))}
           </ol>
