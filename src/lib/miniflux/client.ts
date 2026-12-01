@@ -50,7 +50,7 @@ type FetchEntriesArgs = {
   targetId: string
 }
 
-const DEFAULT_MINIFLUX_URL = 'https://app.panfleto.win'
+const DEFAULT_MINIFLUX_URL = 'https://app.panfleto.com.mx'
 
 export class MinifluxRequestError extends Error {
   status: number

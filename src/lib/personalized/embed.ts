@@ -117,7 +117,7 @@ export const probeEmbeddable = async (
       cache: 'no-store',
       headers: {
         Accept: 'text/html,application/xhtml+xml',
-        'User-Agent': 'Mozilla/5.0 (compatible; PanfletoReader/1.0; +https://panfleto.win)',
+        'User-Agent': 'Mozilla/5.0 (compatible; PanfletoReader/1.0; +https://panfleto.com.mx)',
       },
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),

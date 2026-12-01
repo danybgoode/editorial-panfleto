@@ -14,7 +14,7 @@ import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 // which also sends an already-connected reader on to their edition, so the header stays static and cached.
 const EDITION_HREF = '/tu-edicion/conectar'
 // Link to the reader (panfleto-reader)
-const READER_HREF = 'https://app.panfleto.win/feeds'
+const READER_HREF = 'https://app.panfleto.com.mx/feeds'
 // The reader's own subscriptions; like the edition link, it sends a visitor without a session to connect.
 const SOURCES_HREF = '/tu-edicion/fuentes'
 

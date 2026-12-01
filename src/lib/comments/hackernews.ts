@@ -64,7 +64,7 @@ export async function fetchHackerNewsThreadFromPanfleto(commentsUrl: string): Pr
       ? commentsUrl 
       : `https://news.ycombinator.com/item?id=${commentsUrl}`
     
-    const response = await fetch(`https://app.panfleto.win/v1/comments?url=${encodeURIComponent(url)}`, {
+    const response = await fetch(`https://app.panfleto.com.mx/v1/comments?url=${encodeURIComponent(url)}`, {
       next: { revalidate: 600 }, // Match panfleto cache TTL
       signal: AbortSignal.timeout(10000),
     })
