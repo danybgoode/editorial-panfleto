@@ -2831,3 +2831,114 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ── Portada | Lector (Panfleto consolidation P3) ─────────────────────────────────────────────────── */
+.mode-switch {
+  display: inline-flex;
+  margin-right: 0.5rem;
+  border: 1px solid var(--ep-ink);
+  white-space: nowrap;
+}
+
+.mode-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding-inline: 0.6rem;
+  color: var(--ep-muted);
+}
+
+.mode-switch a.is-active {
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+.site-header.is-compact .mode-switch a {
+  min-height: 2rem;
+}
+
+.lector-context h1 {
+  font-family: var(--ep-serif);
+}
+
+.lector-river {
+  max-width: var(--ep-read);
+  margin: 0 auto 4rem;
+}
+
+.lector-river__day + .lector-river__day {
+  margin-top: 2rem;
+}
+
+.lector-river__label {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ep-ink);
+  font-family: var(--ep-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lector-river__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lector-river__row {
+  display: grid;
+  grid-template-columns: 3.2rem 9rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--ep-rule);
+}
+
+.lector-river__time,
+.lector-river__source {
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lector-river__source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lector-river__title {
+  font-family: var(--ep-serif);
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.lector-river__title:hover {
+  text-decoration: underline;
+}
+
+.lector-river__row.is-unread .lector-river__title {
+  font-weight: 700;
+}
+
+.lector-river__row.is-unread .lector-river__time::before {
+  content: '● ';
+  color: var(--ep-accent);
+}
+
+@media (max-width: 640px) {
+  .lector-river__row {
+    grid-template-columns: 3rem 1fr;
+  }
+
+  .lector-river__source {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .lector-river__title {
+    grid-column: 1 / -1;
+  }
+}
