@@ -7,7 +7,10 @@ import { redirect } from 'next/navigation'
 import { ReaderTokenRejected, rebuildEdition } from '@/lib/personalized/edition'
 import { readerEditionSource } from '@/lib/personalized/load'
 import { isPersonalizedEditionEnabled, resolvePersonalizedReader } from '@/lib/personalized/resolver'
+import { loadHouseCatalog } from '@/lib/house/catalog'
 import { HOUSE_LAYER_COOKIE } from '@/lib/house/edition'
+import { subscribeChoices } from '@/lib/house/subscribe'
+import { markSeen } from '@/lib/house/suggestions'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { getEditionStore } from '@/lib/personalized/store'
 
@@ -56,4 +59,27 @@ export async function setHouseLayer(formData: FormData) {
     })
   revalidatePath('/tu-edicion')
   redirect('/tu-edicion')
+}
+
+// "N fuentes nuevas en <sección>": add them (subscribed in the background) or not now. Either way they're
+// marked seen, so the same sources aren't offered twice.
+export async function answerSuggestion(formData: FormData) {
+  const cookieStore = await cookies()
+  const reader = resolvePersonalizedReader(cookieStore.get(SESSION_COOKIE)?.value)
+  if (!reader) redirect('/tu-edicion/conectar')
+
+  const ids = formData.getAll('feed').map((value) => Number(value)).filter(Number.isInteger)
+  if (formData.get('add') === '1' && ids.length > 0) {
+    const wanted = new Set(ids)
+    const catalog = await loadHouseCatalog().catch(() => [])
+    const choices = catalog.flatMap((category) =>
+      category.feeds.filter((feed) => wanted.has(feed.id)).map((feed) => ({ category: category.title, url: feed.feedUrl })),
+    )
+    const outcome = await subscribeChoices(reader.key, choices)
+    if (outcome === 'token') redirect('/tu-edicion/salir')
+    if (outcome === 'unavailable') redirect('/tu-edicion?fuentes=error')
+  }
+  await markSeen(getEditionStore(), reader.userId, ids).catch(() => undefined)
+  revalidatePath('/tu-edicion')
+  redirect(formData.get('add') === '1' ? `/tu-edicion?fuentes=${ids.length}` : '/tu-edicion')
 }

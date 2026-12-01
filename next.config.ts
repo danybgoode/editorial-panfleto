@@ -71,6 +71,11 @@ const nextConfig: NextConfig = {
     ]
   },
   redirects,
+  // panfleto's MCP server runs beside the reader (fluxonline's landing service); panfleto.com.mx/mcp is its
+  // public address. /api/* belongs to Payload here, hence the short path.
+  async rewrites() {
+    return [{ destination: 'https://panfleto.win/api/mcp', source: '/mcp' }]
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

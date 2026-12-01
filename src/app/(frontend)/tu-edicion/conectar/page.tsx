@@ -10,6 +10,7 @@ import {
   resolvePersonalizedReader,
 } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
+import { readerDisplayName } from '@/lib/house/edition'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,6 +42,7 @@ export default async function SignInPage({
   const { error, volver } = await searchParams
   const reader = resolvePersonalizedReader((await cookies()).get(SESSION_COOKIE)?.value)
   const message = error ? errors[error] : undefined
+  const displayName = reader ? await readerDisplayName(reader) : null
   const next = encodeURIComponent(volver || '/tu-edicion')
 
   return (
@@ -57,7 +59,7 @@ export default async function SignInPage({
       {reader ? (
         <section className="empty-state">
           <p>
-            Ya entraste como <strong>{reader.username}</strong>.{' '}
+            Ya entraste como <strong>{displayName}</strong>.{' '}
             <Link href="/tu-edicion">Ir a tu edición</Link>
           </p>
         </section>

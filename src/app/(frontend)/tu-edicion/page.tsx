@@ -7,18 +7,22 @@ import React from 'react'
 
 import { EditionFront } from '@/components/Edition/EditionFront'
 import { HouseBand } from '@/components/Edition/HouseBand'
+import { SuggestionBand } from '@/components/Edition/SuggestionBand'
 import { EarlierDays } from '@/components/Editorial/EntryList'
 import { RefreshEditionButton } from '@/components/Editorial/RefreshEditionButton'
 import { formatAge } from '@/components/Editorial/StoryCard'
 import { MinifluxRequestError } from '@/lib/miniflux/client'
 import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personalized/edition'
-import { HOUSE_LAYER_COOKIE, loadHouseEdition } from '@/lib/house/edition'
+import { loadHouseCatalog } from '@/lib/house/catalog'
+import { HOUSE_LAYER_COOKIE, loadHouseEdition, readerDisplayName } from '@/lib/house/edition'
+import { loadSuggestion } from '@/lib/house/suggestions'
+import { getEditionStore } from '@/lib/personalized/store'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { formatEditorialDate } from '@/utilities/editorial'
 
-import { setHouseLayer } from './actions'
+import { answerSuggestion, setHouseLayer } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -61,25 +65,40 @@ async function loadPage(cookieValue: string | undefined) {
   }
 }
 
+// New sources from the redacción this reader doesn't follow yet. Optional: never breaks the page.
+async function loadNewSources(reader: { key: string; userId: number }) {
+  try {
+    return await loadSuggestion({
+      catalog: await loadHouseCatalog(),
+      store: getEditionStore(),
+      token: reader.key,
+      userId: reader.userId,
+    })
+  } catch (error) {
+    console.error('[tu-edicion] suggestions failed', { message: String(error) })
+    return null
+  }
+}
+
 // Both editions read the same clock, outside render.
-async function loadPageWithHouse(cookieValue: string | undefined) {
+async function loadPageWithHouse(cookieValue: string | undefined, reader: { key: string; userId: number; username: string }) {
   const now = Date.now()
-  return Promise.all([loadPage(cookieValue), loadHouse(now)])
+  return Promise.all([loadPage(cookieValue), loadHouse(now), loadNewSources(reader), readerDisplayName(reader)])
 }
 
 export default async function PersonalizedEditionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ bienvenida?: string }>
+  searchParams: Promise<{ bienvenida?: string; fuentes?: string }>
 }) {
   const cookieStore = await cookies()
   const cookieValue = cookieStore.get(SESSION_COOKIE)?.value
   const reader = resolvePersonalizedReader(cookieValue)
   if (!reader) redirect('/')
 
-  const { bienvenida } = await searchParams
+  const { bienvenida, fuentes } = await searchParams
   const showHouse = cookieStore.get(HOUSE_LAYER_COOKIE)?.value !== '0'
-  const [{ failure, loaded, now }, house] = await loadPageWithHouse(cookieValue)
+  const [{ failure, loaded, now }, house, suggestion, displayName] = await loadPageWithHouse(cookieValue, reader)
   if (failure === 'rejected') redirect('/tu-edicion/salir')
 
   const edition = loaded?.edition
@@ -102,13 +121,23 @@ export default async function PersonalizedEditionPage({
         )}
         <form action="/salir" method="post">
           <p>
-            Conectado como <strong>{reader.username}</strong> ·{' '}
+            Conectado como <strong>{displayName}</strong> ·{' '}
+            <Link href="/conectar">Conecta tu asistente</Link> ·{' '}
             <button className="underline" type="submit">
               Salir
             </button>
           </p>
         </form>
       </section>
+
+      {fuentes && (
+        <p className="suggestion-band ep-container" role="status">
+          {fuentes === 'error'
+            ? 'No pudimos agregar esas fuentes ahora mismo. Inténtalo de nuevo en un momento.'
+            : `Agregamos ${fuentes} ${fuentes === '1' ? 'fuente' : 'fuentes'}: aparecerán en tu edición en un par de minutos.`}
+        </p>
+      )}
+      {suggestion && !fuentes && <SuggestionBand answer={answerSuggestion} suggestion={suggestion} />}
 
       {!edition ? (
         <section className="empty-state ep-container">
