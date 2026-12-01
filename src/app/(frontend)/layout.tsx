@@ -7,6 +7,7 @@ import React from 'react'
 import Script from 'next/script'
 
 import { AdminBar } from '@/components/AdminBar'
+import { AppSignIn } from '@/components/App/AppSignIn'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { Providers } from '@/providers'
@@ -30,6 +31,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180" />
         <link color="#171513" href="/safari-pinned-tab.svg" rel="mask-icon" />
         <link href="/site.webmanifest" rel="manifest" />
+        {/* Installed on an iOS home screen: full screen, its own title, a status bar that matches the paper. */}
+        <meta content="yes" name="mobile-web-app-capable" />
+        <meta content="yes" name="apple-mobile-web-app-capable" />
+        <meta content="Panfleto" name="apple-mobile-web-app-title" />
+        <meta content="default" name="apple-mobile-web-app-status-bar-style" />
       </head>
       <body>
         <Providers>
@@ -42,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             }}
           />
 
+          <AppSignIn />
           <Header />
           <main id="main-content">{children}</main>
           <Footer />

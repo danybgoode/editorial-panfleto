@@ -26,6 +26,8 @@ export const TX_COOKIE = 'panfleto_auth_tx'
 export const TX_MAX_AGE_SECONDS = 10 * 60
 
 export type SignInTransaction = {
+  // Set when the installed app started this sign-in (lib/auth0/handoff.ts).
+  handoff?: string
   issuedAt: number
   nonce: string
   returnTo: string
@@ -37,7 +39,8 @@ const b64url = (buf: Buffer) => buf.toString('base64url')
 const sign = (payload: string, secret: string) =>
   createHmac('sha256', `panfleto-auth-tx:${secret}`).update(payload).digest('base64url')
 
-export const newTransaction = (returnTo: string, now = Date.now()): SignInTransaction => ({
+export const newTransaction = (returnTo: string, now = Date.now(), handoff?: string): SignInTransaction => ({
+  ...(handoff ? { handoff } : {}),
   issuedAt: now,
   nonce: b64url(randomBytes(16)),
   returnTo: safeReturnTo(returnTo),
@@ -65,6 +68,7 @@ export const openTransaction = (
     const tx = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SignInTransaction
     if (typeof tx.issuedAt !== 'number' || now - tx.issuedAt > TX_MAX_AGE_SECONDS * 1000) return null
     if (![tx.nonce, tx.state, tx.verifier, tx.returnTo].every((v) => typeof v === 'string')) return null
+    if (tx.handoff !== undefined && typeof tx.handoff !== 'string') return null
     return { ...tx, returnTo: safeReturnTo(tx.returnTo) }
   } catch {
     return null

@@ -20,9 +20,15 @@ export async function POST(request: NextRequest) {
   // The edition is derived and disposable; a reader who leaves shouldn't leave a copy of their day behind.
   if (reader) await forgetEdition(getEditionStore(), reader.userId).catch(() => undefined)
 
+  // From the installed app, Auth0's logout page would open in a browser sheet with its own cookies: sign out of
+  // the app and stay in it (components/App/AppSignIn.tsx marks those submissions).
+  const fromApp = (await request.formData().catch(() => null))?.get('app') === '1'
   const config = getAuth0Config()
   const home = `${getServerSideURL()}/`
-  const response = NextResponse.redirect(config ? logoutUrl(config, home) : new URL('/', request.url), 303)
+  const response = NextResponse.redirect(
+    config && !fromApp ? logoutUrl(config, home) : new URL('/', request.url),
+    303,
+  )
   clearReaderSession(response)
   return response
 }

@@ -11,15 +11,21 @@ export const SIGNED_IN_HINT_COOKIE = 'panfleto_sesion'
 
 const secure = process.env.NODE_ENV === 'production'
 
-export const writeReaderSession = (response: NextResponse, account: ReaderAccount, secret: string) => {
-  response.cookies.set(
-    SESSION_COOKIE,
-    sealSession(
-      { issuedAt: Date.now(), key: account.token, userId: account.userId, username: account.username },
-      secret,
-    ),
-    { httpOnly: true, maxAge: SESSION_MAX_AGE_SECONDS, path: '/', sameSite: 'lax', secure },
+export const sealReaderSession = (account: ReaderAccount, secret: string) =>
+  sealSession(
+    { issuedAt: Date.now(), key: account.token, userId: account.userId, username: account.username },
+    secret,
   )
+
+// Sets an already-sealed session (also how the installed app receives one from a sign-in handoff).
+export const writeSealedSession = (response: NextResponse, sealed: string) => {
+  response.cookies.set(SESSION_COOKIE, sealed, {
+    httpOnly: true,
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    path: '/',
+    sameSite: 'lax',
+    secure,
+  })
   response.cookies.set(SIGNED_IN_HINT_COOKIE, '1', {
     httpOnly: false,
     maxAge: SESSION_MAX_AGE_SECONDS,
@@ -28,6 +34,9 @@ export const writeReaderSession = (response: NextResponse, account: ReaderAccoun
     secure,
   })
 }
+
+export const writeReaderSession = (response: NextResponse, account: ReaderAccount, secret: string) =>
+  writeSealedSession(response, sealReaderSession(account, secret))
 
 export const clearReaderSession = (response: NextResponse) => {
   response.cookies.delete(SESSION_COOKIE)
