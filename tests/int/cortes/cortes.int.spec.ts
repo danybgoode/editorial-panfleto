@@ -5,7 +5,7 @@ import {
   strayNumbers, stamp, xLength, type CorteItem,
 } from '@/lib/cortes/plan'
 import { corteStore, isCorteId } from '@/lib/cortes/store'
-import { reviewKey, validReviewKey } from '@/lib/cortes/telegram'
+import { decisionMessage, reviewKey, validReviewKey } from '@/lib/cortes/telegram'
 import { readChoices, toItems, writeWithModel } from '@/lib/cortes/write'
 import type { Edition, EditionStory } from '@/lib/personalized/ranking'
 import { createMemoryStore } from '@/lib/personalized/store'
@@ -187,5 +187,17 @@ describe('who lets it out', () => {
     await store.add(b)
     expect((await store.recent(10)).map((c) => c.id)).toEqual([b.id, a.id])
     expect(await store.get('../../etc')).toBeNull()
+  })
+})
+
+describe('saying it back', () => {
+  it('confirms a yes with the page, the networks and the hour', () => {
+    const corte = { ...compose({ at: '2026-12-03 15:10', base: BASE, createdAt: NOW, items: five, kind: 'sobremesa', writtenBy: 'headlines' }), status: 'approved' as const }
+    const msg = decisionMessage(corte, NOW)
+    expect(msg).toContain('✅ Panfleto · La sobremesa aprobado')
+    expect(msg).toContain('/cortes/2026-12-03-sobremesa')
+    expect(msg).toContain('Sale en X, Threads, Instagram a las 15:10')
+    expect(decisionMessage(corte, NOW + 30 * 60_000)).toContain('en unos 10 minutos')
+    expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).toContain('no se publica')
   })
 })

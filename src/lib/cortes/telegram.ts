@@ -32,6 +32,39 @@ export const reviewMessage = (corte: Corte) =>
     `Sin tu sí antes de las ${stamp(corte.deadline).slice(11)}, se queda en casa.`,
   ].join('\n\n').slice(0, 4000)
 
+const send = async (body: Record<string, unknown>) => {
+  const to = credentials()
+  if (!to) return null
+  return fetch(`https://api.telegram.org/bot${to.token}/sendMessage`, {
+    body: JSON.stringify({ chat_id: to.chat, disable_web_page_preview: true, ...body }),
+    headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+}
+
+const networks = (corte: Corte) => ['X', 'Threads', ...(corte.texts.instagram ? ['Instagram'] : [])]
+
+// Said back once the owner decides, so the chat reads as a record. The links to the posts follow from feeder once
+// Buffer publishes them.
+export const decisionMessage = (corte: Corte, now: number) => {
+  const page = `${getServerSideURL()}/cortes/${corte.id}`
+  if (corte.status !== 'approved') return `↩️ Panfleto · ${NAMES[corte.kind]} no se publica.\n${corte.items[0].title}`
+  const at = stamp(Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`))
+  const when = Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`) > now + 10 * 60_000 ? `a las ${at.slice(11)}` : 'en unos 10 minutos'
+  return [
+    `✅ Panfleto · ${NAMES[corte.kind]} aprobado`,
+    corte.items.map((item) => `• ${item.title}`).join('\n'),
+    `En el sitio ya: ${page}`,
+    `Sale en ${networks(corte).join(', ')} ${when}. Te mando los links cuando salga.`,
+  ].join('\n\n')
+}
+
+export const tellDecision = async (corte: Corte) => {
+  const response = await send({ text: decisionMessage(corte, Date.now()) })
+  if (response && !response.ok) console.error('[cortes] telegram did not take the confirmation', { id: corte.id })
+}
+
 export const askForYes = async (corte: Corte) => {
   const to = credentials()
   if (!to) return false
