@@ -25,3 +25,5 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 .env*.local
+# Strategy files are the maker's own. To commit them, change the next line to !Roadmap/00-strategy/
+Roadmap/00-strategy/
