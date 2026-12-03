@@ -1,0 +1,88 @@
+import { getHouseKey, loadHouseEdition } from '@/lib/house/edition'
+import { getServerSideURL } from '@/utilities/getURL'
+
+import {
+  ALCANCE_MAX_PER_DAY, candidates, compose, dueSlot, hasBannedWord, inAlcanceHours, localStamp, looksSpanish, pickAlcance,
+  pickHeadlines, stamp, toItem, type Corte,
+} from './plan'
+import { addWantedSources, WANTED_FLAG } from './sources'
+import { corteStore } from './store'
+import { askForYes, canAsk } from './telegram'
+import { writeWithModel } from './write'
+
+// One look at the clock and the news. feeder reads /cortes/feed.json every ten minutes and that is what calls this,
+// after the answer is sent: no cron of our own to forget. Safe to call as often as anyone likes: one at a time, at
+// most every four minutes, and a corte that exists is never written again.
+const GAP_SECONDS = 4 * 60
+
+const freshEdition = async (now: number) => {
+  const loaded = await loadHouseEdition(now)
+  if (!loaded?.refresh) return loaded?.edition
+  await loaded.refresh()
+  return (await loadHouseEdition(now))?.edition
+}
+
+const draft = async (corte: Corte, store: ReturnType<typeof corteStore>) => {
+  // Stored first: if Telegram fails, the next look must not write (and pay for) it again.
+  await store.add(corte)
+  await askForYes(corte)
+  return corte.id
+}
+
+export const tick = async (now: number, gatewayToken?: string): Promise<string> => {
+  const key = getHouseKey()
+  if (!key) return 'no house key'
+  const store = corteStore()
+  // The lock is left to expire: it is also the minimum gap between looks.
+  if (!(await store.lock(GAP_SECONDS))) return 'too soon'
+
+  if (!(await store.flag(WANTED_FLAG))) {
+    try {
+      await addWantedSources(key)
+      await store.setFlag(WANTED_FLAG)
+    } catch (error) {
+      console.error('[cortes] could not add the new sources', { message: String(error) })
+    }
+  }
+  if (!canAsk()) return 'nobody to ask'
+
+  const base = getServerSideURL()
+  const { day } = localStamp(now)
+  const recent = await store.recent(16)
+  const told = recent.filter((c) => now - c.createdAt < 20 * 3_600_000).flatMap((c) => c.items.map((i) => i.title))
+  const slot = dueSlot(now)
+
+  if (slot && !recent.some((c) => c.id === `${day}-${slot.kind}`)) {
+    const edition = await freshEdition(now)
+    if (!edition) return 'no edition'
+    // The night edition closes the day: its first story may well be one the other two already told.
+    const pool = candidates(edition, slot.kind === 'cierre' ? [] : told)
+    const written = await writeWithModel({ count: slot.items, kind: slot.kind, pool, token: gatewayToken })
+    const model = written && written.items.length >= slot.min ? written : null
+    const items = model ? model.items : pickHeadlines(pool, slot.kind, slot.items)
+    if (items.length < slot.min) return `only ${items.length} stories for ${slot.kind}`
+    return draft(
+      compose({
+        at: `${day} ${slot.at}`, base, createdAt: now, items, kind: slot.kind,
+        warnings: model?.warnings, writtenBy: model ? 'model' : 'headlines',
+      }),
+      store,
+    )
+  }
+
+  if (!inAlcanceHours(now)) return 'quiet hours'
+  if (recent.filter((c) => c.kind === 'alcance' && c.at.startsWith(day)).length >= ALCANCE_MAX_PER_DAY) return 'enough for today'
+  const edition = await freshEdition(now)
+  const story = edition && pickAlcance(edition, told, now)
+  if (!story) return 'no news'
+  const written = await writeWithModel({ count: 1, kind: 'alcance', pool: [story], token: gatewayToken })
+  const item = written?.items[0] || (looksSpanish(story.title) && !hasBannedWord(story.title) ? toItem(story) : null)
+  if (!item) return 'no spanish headline'
+  return draft(
+    compose({
+      at: stamp(now), base, createdAt: now, items: [item], kind: 'alcance',
+      warnings: written?.warnings, writtenBy: written?.items[0] ? 'model' : 'headlines',
+    }),
+    store,
+  )
+}

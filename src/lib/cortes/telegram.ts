@@ -1,0 +1,53 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+import { getServerSideURL } from '@/utilities/getURL'
+
+import { NAMES, stamp, type Corte } from './plan'
+
+// The owner's yes. The draft goes to the reports bot (oracle-edge/notify/README.md) with a button to a private page;
+// the key in that link is an HMAC of the corte's id, good for that corte only.
+const credentials = () => {
+  const token = process.env.TELEGRAM_REPORTS_BOT_TOKEN?.trim()
+  const chat = process.env.TELEGRAM_REPORTS_CHAT_ID?.trim()
+  return token && chat ? { chat, token } : null
+}
+export const canAsk = () => Boolean(credentials() && process.env.PAYLOAD_SECRET)
+
+export const reviewKey = (id: string, secret = process.env.PAYLOAD_SECRET) =>
+  secret ? createHmac('sha256', secret).update(`corte:${id}`).digest('hex').slice(0, 40) : ''
+
+export const validReviewKey = (id: string, given: unknown, secret = process.env.PAYLOAD_SECRET) => {
+  const expected = reviewKey(id, secret)
+  if (!expected || typeof given !== 'string' || given.length !== expected.length) return false
+  return timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+}
+
+export const reviewMessage = (corte: Corte) =>
+  [
+    `📰 Panfleto · ${NAMES[corte.kind]} de las ${corte.at.slice(11)}`,
+    corte.items
+      .map((item) => `• ${item.title}\n  ${item.outlets.map((o) => o.name).join(', ')}`)
+      .join('\n'),
+    ...(corte.warnings.length ? [`⚠️ ${corte.warnings.join('\n⚠️ ')}`] : []),
+    `Sin tu sí antes de las ${stamp(corte.deadline).slice(11)}, se queda en casa.`,
+  ].join('\n\n').slice(0, 4000)
+
+export const askForYes = async (corte: Corte) => {
+  const to = credentials()
+  if (!to) return false
+  const response = await fetch(`https://api.telegram.org/bot${to.token}/sendMessage`, {
+    body: JSON.stringify({
+      chat_id: to.chat,
+      disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [[{ text: 'Revisar y publicar', url: `${getServerSideURL()}/cortes/revisar/${corte.id}?llave=${reviewKey(corte.id)}` }]],
+      },
+      text: reviewMessage(corte),
+    }),
+    headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  if (!response?.ok) console.error('[cortes] telegram did not take the draft', { id: corte.id, status: response?.status })
+  return Boolean(response?.ok)
+}

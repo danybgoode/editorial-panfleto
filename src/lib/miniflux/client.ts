@@ -102,6 +102,17 @@ export const minifluxFetchAs = async <T>(
   return response.json() as Promise<T>
 }
 
+export const minifluxSend = async (token: string, path: string, body: unknown): Promise<void> => {
+  const response = await fetch(`${getMinifluxBaseURL()}${path}`, {
+    body: JSON.stringify(body),
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'X-Auth-Token': token },
+    method: 'POST',
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!response.ok) throw new MinifluxRequestError(response.status, (await response.text().catch(() => '')).slice(0, 200))
+}
+
 export const fetchMinifluxCategories = async (): Promise<MinifluxCategory[]> =>
   minifluxFetch<MinifluxCategory[]>('/categories')
 
