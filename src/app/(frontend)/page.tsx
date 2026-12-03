@@ -9,7 +9,9 @@ import { formatAge } from '@/components/Editorial/StoryCard'
 import { loadHouseEdition } from '@/lib/house/edition'
 import type { EditionResult } from '@/lib/personalized/edition'
 import type { Article } from '@/payload-types'
-import { formatEditorialDate, siteName } from '@/utilities/editorial'
+import { formatEditorialDate } from '@/utilities/editorial'
+import { getServerSideURL } from '@/utilities/getURL'
+import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
@@ -57,12 +59,42 @@ async function loadPage() {
   return { house, newsroom, now }
 }
 
+// Who publishes this, in the form search engines and assistants read.
+const publisherJsonLd = () => {
+  const url = getServerSideURL()
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@id': `${url}/#organization`,
+        '@type': 'NewsMediaOrganization',
+        logo: `${url}/icon-512.png`,
+        name: 'Panfleto',
+        url,
+      },
+      {
+        '@id': `${url}/#website`,
+        '@type': 'WebSite',
+        description,
+        inLanguage: 'es-MX',
+        name: 'Panfleto',
+        publisher: { '@id': `${url}/#organization` },
+        url,
+      },
+    ],
+  }
+}
+
 export default async function HomePage() {
   const { house, newsroom, now } = await loadPage()
   const edition = house?.edition
 
   return (
     <div className="newspaper-home">
+      <script
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(publisherJsonLd()) }}
+        type="application/ld+json"
+      />
       <section className="front-context ep-container" aria-label="Edición Panfleto">
         <p>{formatEditorialDate(new Date(now).toISOString(), { weekday: 'long' })}</p>
         <h1>Edición Panfleto</h1>
@@ -99,7 +131,12 @@ export default async function HomePage() {
   )
 }
 
+const description = 'Las noticias del día, ordenadas por cuántos medios las cubren. Sin algoritmo, sin anuncios.'
+const title = 'Panfleto · Las noticias de hoy en México y el mundo'
+
 export const metadata: Metadata = {
-  description: 'Las noticias del día, ordenadas por cuántos medios las cubren. Sin algoritmo, sin anuncios.',
-  title: `${siteName} · Edición Panfleto`,
+  alternates: { canonical: '/' },
+  description,
+  openGraph: mergeOpenGraph({ description, title, url: '/' }),
+  title,
 }
