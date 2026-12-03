@@ -3220,3 +3220,156 @@
   color: var(--ep-muted);
   text-decoration: underline;
 }
+
+/* Los cortes: the three daily editions, the Alcance, and the owner's review page */
+.corte {
+  max-width: 52rem;
+  padding-bottom: 4rem;
+}
+
+.corte__stories,
+.corte__archive ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corte__stories > li {
+  padding: 1.4rem 0;
+  border-bottom: 1px solid var(--ep-rule);
+}
+
+.corte__stories h2 {
+  font-family: var(--ep-serif);
+  font-size: clamp(1.3rem, 3.2vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.corte__stories > li:first-child h2 {
+  font-size: clamp(1.7rem, 4.6vw, 2.8rem);
+  line-height: 1.08;
+}
+
+.corte__stories p,
+.corte__archive span {
+  margin-top: 0.55rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: 0.92rem;
+}
+
+.corte__stories p a,
+.corte__more a,
+.corte__empty a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.corte__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.corte__empty {
+  padding-top: 1.5rem;
+}
+
+.corte__archive {
+  margin-top: 3rem;
+}
+
+.corte__archive h2 {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ep-ink);
+  font-weight: 700;
+}
+
+.corte__archive li {
+  display: grid;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--ep-rule);
+  font-family: var(--ep-serif);
+}
+
+.corte-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--ep-rule);
+}
+
+.corte-strip strong {
+  color: var(--ep-accent);
+}
+
+.corte-review form,
+.corte-review label,
+.corte-review details {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.corte-review form {
+  gap: 1.2rem;
+  padding-top: 1.2rem;
+}
+
+.corte-review label span {
+  color: var(--ep-muted);
+  font-size: 0.9rem;
+}
+
+.corte-review a {
+  text-decoration: underline;
+}
+
+.corte-review textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ep-rule);
+  background: transparent;
+  color: inherit;
+  font-family: var(--ep-serif);
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.corte-review img {
+  width: min(100%, 24rem);
+  height: auto;
+  border: 1px solid var(--ep-rule);
+}
+
+.corte-review__warning {
+  margin-top: 1rem;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--ep-accent);
+}
+
+.corte-review__buttons {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.8rem;
+  padding-block: 0.8rem max(0.8rem, env(safe-area-inset-bottom, 0px));
+  background: var(--ep-paper);
+}
+
+.corte-review__buttons button {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 1px solid var(--ep-ink);
+  font-weight: 700;
+}
+
+.corte-review__buttons button[value='publicar'] {
+  flex: 1;
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}

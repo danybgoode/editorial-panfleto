@@ -6,6 +6,8 @@ import React from 'react'
 import { EditionFront } from '@/components/Edition/EditionFront'
 import { ArticleCard } from '@/components/Editorial/ArticleCard'
 import { formatAge } from '@/components/Editorial/StoryCard'
+import { NAMES } from '@/lib/cortes/plan'
+import { publishedCortes } from '@/lib/cortes/store'
 import { loadHouseEdition } from '@/lib/house/edition'
 import type { EditionResult } from '@/lib/personalized/edition'
 import type { Article } from '@/payload-types'
@@ -55,8 +57,9 @@ async function loadHouse(now: number): Promise<EditionResult | null> {
 // Loading lives outside the component: it reads the clock and may schedule the stale edition's refresh.
 async function loadPage() {
   const now = Date.now()
-  const [newsroom, house] = await Promise.all([loadNewsroom(), loadHouse(now)])
-  return { house, newsroom, now }
+  const [newsroom, house, [corte]] = await Promise.all([loadNewsroom(), loadHouse(now), publishedCortes(1)])
+  // Yesterday's is in the archive, not on today's front page.
+  return { corte: corte && now - corte.createdAt < 14 * 3_600_000 ? corte : null, house, newsroom, now }
 }
 
 // Who publishes this, in the form search engines and assistants read.
@@ -86,7 +89,7 @@ const publisherJsonLd = () => {
 }
 
 export default async function HomePage() {
-  const { house, newsroom, now } = await loadPage()
+  const { corte, house, newsroom, now } = await loadPage()
   const edition = house?.edition
 
   return (
@@ -107,6 +110,16 @@ export default async function HomePage() {
           </Link>
         </p>
       </section>
+
+      {corte && (
+        <p className="corte-strip ep-container">
+          <strong>{NAMES[corte.kind]}</strong>
+          <Link href={`/cortes/${corte.id}`} prefetch={false}>
+            {corte.items[0].title}
+            {corte.items.length > 1 ? ` y ${corte.items.length - 1} más` : ''} →
+          </Link>
+        </p>
+      )}
 
       {newsroom.length > 0 && (
         <section aria-label="De la redacción" className="edition-row ep-container">

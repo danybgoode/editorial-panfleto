@@ -21,6 +21,7 @@ module.exports = {
       `${SITE_URL}/pages-sitemap.xml`,
       `${SITE_URL}/articles-sitemap.xml`,
       `${SITE_URL}/sections-sitemap.xml`,
+      `${SITE_URL}/cortes/noticias.xml`,
     ],
   },
 }
