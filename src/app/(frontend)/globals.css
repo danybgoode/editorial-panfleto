@@ -3353,8 +3353,12 @@
 }
 
 .corte-review__buttons {
+  position: sticky;
+  bottom: 0;
   display: flex;
   gap: 0.8rem;
+  padding-block: 0.8rem max(0.8rem, env(safe-area-inset-bottom, 0px));
+  background: var(--ep-paper);
 }
 
 .corte-review__buttons button {

@@ -32,7 +32,7 @@ export default async function CortePage({ params }: PageProps) {
     dateModified: published,
     datePublished: published,
     headline: headline(corte).slice(0, 110),
-    image: `${base}/cortes/${corte.id}/opengraph-image`,
+    image: `${base}/cortes/${corte.id}/instagram.jpg`,
     inLanguage: 'es-MX',
     mainEntityOfPage: `${base}/cortes/${corte.id}`,
     publisher: { '@id': `${base}/#organization`, '@type': 'NewsMediaOrganization', logo: `${base}/icon-512.png`, name: 'Panfleto' },

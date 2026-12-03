@@ -89,7 +89,7 @@ describe('how it reads', () => {
     const corte = compose({ at: '2026-12-03 15:10', base: BASE, createdAt: NOW, items: five, kind: 'sobremesa', writtenBy: 'model' })
     expect(xLength(corte.texts.x)).toBeLessThanOrEqual(280)
     expect(corte.texts.x).toContain(`${BASE}/cortes/2026-12-03-sobremesa?utm_source=x&utm_medium=social&utm_campaign=cortes`)
-    expect(corte.texts.x.startsWith('La sobremesa. Cinco temas:\n\nCuatro alcaldes')).toBe(true)
+    expect(corte.texts.x.startsWith('La sobremesa. Cinco temas, entre ellos:\n\nCuatro alcaldes')).toBe(true)
     expect([...corte.texts.threads].length).toBeLessThanOrEqual(500)
     expect(corte.texts.threads).toContain('Escoge uno y pasa la sal:')
     expect(corte.texts.instagram).toContain('(Reforma y El Economista)')

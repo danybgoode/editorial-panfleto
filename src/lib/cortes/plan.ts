@@ -224,7 +224,7 @@ const body = (kind: Kind, day: string, items: CorteItem[], shown: number) => {
   }
   return kind === 'matutina'
     ? [`${name}, ${longDate(day)}.`, lines.join('\n')]
-    : [`${name}. ${COUNT[items.length] || items.length} temas:`, lines.join('\n')]
+    : [`${name}. ${COUNT[items.length] || items.length} temas${shown < items.length ? ', entre ellos' : ''}:`, lines.join('\n')]
 }
 
 // The fullest version that fits: first the sign-off goes, then the last lines.
