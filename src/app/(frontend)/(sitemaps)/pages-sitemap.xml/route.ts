@@ -35,7 +35,15 @@ const getPagesSitemap = unstable_cache(
 
     const defaultSitemap = [
       {
-        loc: `${SITE_URL}/search`,
+        loc: `${SITE_URL}/`,
+        lastmod: dateFallback,
+      },
+      {
+        loc: `${SITE_URL}/lector`,
+        lastmod: dateFallback,
+      },
+      {
+        loc: `${SITE_URL}/fuentes`,
         lastmod: dateFallback,
       },
       {
@@ -46,10 +54,10 @@ const getPagesSitemap = unstable_cache(
 
     const sitemap = results.docs
       ? results.docs
-          .filter((page) => Boolean(page?.slug))
+          .filter((page) => Boolean(page?.slug) && page.slug !== 'home')
           .map((page) => {
             return {
-              loc: page?.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page?.slug}`,
+              loc: `${SITE_URL}/${page?.slug}`,
               lastmod: page.updatedAt || dateFallback,
             }
           })

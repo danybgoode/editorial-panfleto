@@ -28,6 +28,11 @@ import React, { cache } from 'react'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import PageClient from './page.client'
 
+// The header reads the session cookie to show a reader their own sections. On a page that was not built at deploy
+// time that turned a static render dynamic and answered 500: every missing URL, and every article published
+// between deploys. Forced static, as /lector is: these pages are the same for everyone.
+export const dynamic = 'force-static'
+
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
   const articles = await payload.find({

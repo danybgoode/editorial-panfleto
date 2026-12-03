@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
 
     return webpackConfig
   },
+  // The share card reads its font from disk; tracing does not see a path built at runtime.
+  outputFileTracingIncludes: { '/edicion/**': ['./src/assets/fonts/*.ttf'] },
   reactStrictMode: true,
   async headers() {
     return [
