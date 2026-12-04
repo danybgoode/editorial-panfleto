@@ -62,7 +62,7 @@ describe('the ffmpeg recipe', () => {
   it('chains every layer over the background with its own fade and time', () => {
     const graph = filterGraph(reel)
     expect(graph).toContain('[2:v]format=rgba,fade=in:st=0.6')
-    expect(graph).toContain("[bg0][l0]overlay=x=0:y='if(lt(t,0.6),40")
+    expect(graph).toContain("[bg0][l0]overlay=x=0:y='0+if(lt(t,0.6),40")
     expect(graph).toContain('fade=out:st=3.55')
     expect(graph.endsWith('[bg2]format=yuv420p[v]')).toBe(true)
   })
