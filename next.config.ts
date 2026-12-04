@@ -60,7 +60,13 @@ const nextConfig: NextConfig = {
     return webpackConfig
   },
   // The share card reads its font from disk; tracing does not see a path built at runtime.
-  outputFileTracingIncludes: { '/edicion/**': ['./src/assets/fonts/*.ttf'] },
+  outputFileTracingIncludes: {
+    '/edicion/**': ['./src/assets/fonts/*.ttf'],
+    // The cards and reels read the font from disk; reels also run the ffmpeg binary ffmpeg-static downloads.
+    '/cortes/**': ['./src/assets/fonts/*.ttf', './node_modules/ffmpeg-static/ffmpeg'],
+  },
+  // ffmpeg-static finds its binary next to its own file; bundled, it would look in the wrong place.
+  serverExternalPackages: ['ffmpeg-static'],
   reactStrictMode: true,
   async headers() {
     return [

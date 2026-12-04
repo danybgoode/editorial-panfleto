@@ -101,7 +101,7 @@ describe('how it reads', () => {
     expect(isCorteId(corte.id)).toBe(true)
     expect(corte.texts.x).toContain('Alcance. Noruega cambia al comité.\n\nYa lo publican NYT, BBC y The Guardian.')
     expect(corte.texts.x).toContain('utm_campaign=alcance')
-    expect(corte.texts.instagram).toBeUndefined()
+    expect(corte.texts.instagram).toContain('Ya lo publican NYT, BBC y The Guardian.')
   })
 
   it('joins names in Spanish', () => {
@@ -167,7 +167,7 @@ describe('who lets it out', () => {
     const [post] = feedPosts([{ ...corte, status: 'approved' }], BASE, NOW)
     expect(post).toMatchObject({ at: '2026-12-03 15:10', expires: '2026-12-03 16:08', id: '2026-12-03-sobremesa' })
     expect(Object.keys(post.channels).sort()).toEqual(['instagram', 'threads', 'twitter'])
-    expect(post.channels.instagram?.images[0].url).toBe(`${BASE}/cortes/2026-12-03-sobremesa/instagram.jpg`)
+    expect(post.channels.instagram?.images?.[0].url).toBe(`${BASE}/cortes/2026-12-03-sobremesa/instagram.jpg`)
     expect(feedPosts([{ ...corte, status: 'approved' }], BASE, NOW + 25 * 3_600_000)).toEqual([])
   })
 

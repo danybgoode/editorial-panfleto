@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
-import { carouselSlides, corteName, stamp } from '@/lib/cortes/plan'
+import { carouselSlides, corteName, reelReady, stamp } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { validReviewKey } from '@/lib/cortes/telegram'
 
@@ -89,6 +89,9 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                 <span>Instagram</span>
                 <textarea defaultValue={corte.texts.instagram} name="instagram" readOnly={!open} rows={12} />
               </label>
+              {reelReady(corte) && (
+                <video controls height={1920} playsInline src={`/cortes/${id}/reel.mp4?llave=${llave}`} width={1080} />
+              )}
               {corte.kind === 'seccion' ? (
                 <div className="corte-review__carousel">
                   {Array.from({ length: carouselSlides(corte) }, (_, n) => (
@@ -96,9 +99,11 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                     <img alt={`Lámina ${n + 1} para Instagram`} height={1350} key={n} src={`/cortes/${id}/carrusel/${n}.jpg?llave=${llave}`} width={1080} />
                   ))}
                 </div>
-              ) : (
+              ) : corte.kind === 'sobremesa' ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img alt="Imagen para Instagram" height={1350} src={`/cortes/${id}/instagram.jpg?llave=${llave}`} width={1080} />
+              ) : (
+                !reelReady(corte) && <p>El reel para Instagram se está preparando; sale con el corte en cuanto esté.</p>
               )}
             </>
           )}

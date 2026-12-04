@@ -3529,3 +3529,9 @@
   flex: 0 0 min(70%, 18rem);
   height: auto;
 }
+
+.corte-review video {
+  width: min(100%, 18rem);
+  height: auto;
+  margin-block: 0.75rem;
+}
