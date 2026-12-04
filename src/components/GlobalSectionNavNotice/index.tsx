@@ -49,8 +49,9 @@ export const GlobalSectionNavNotice: React.FC = () => {
     >
       <h3 style={{ fontSize: '1rem', margin: '0 0 0.35rem' }}>Primary section navigation</h3>
       <p style={{ color: 'var(--theme-elevation-600)', fontSize: '0.9rem', margin: 0 }}>
-        The main newspaper links in the header and footer come from active items in Editorial /
-        Sections. Use the list below only for supplemental links.
+        The main newspaper links in the header and footer come from the sections of today&apos;s edition
+        (the reader&apos;s own, or the house edition). Active items in Editorial / Sections are the fallback
+        when no edition can be read. Use the list below only for supplemental links.
       </p>
       <Link
         href="/admin/collections/sections"

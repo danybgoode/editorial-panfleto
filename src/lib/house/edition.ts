@@ -10,7 +10,7 @@ import { getEditionStore } from '@/lib/personalized/store'
 // It is what every signed-out visitor's Portada shows, and the default layer a new reader follows.
 
 // The cookie that hides the Edición Panfleto band on a reader's own Portada ('0' = hidden).
-export const HOUSE_LAYER_COOKIE = 'panfleto_capa'
+export { HOUSE_LAYER_COOKIE_NAME as HOUSE_LAYER_COOKIE } from './cookie'
 
 export const getHouseKey = () => process.env.HOUSE_MINIFLUX_KEY?.trim() || null
 

@@ -60,7 +60,7 @@ const expectGlobalNotice = async (page: Page, slug: 'footer' | 'header') => {
 
   await expect(page.getByRole('heading', { name: 'Primary section navigation' })).toBeVisible()
   await expect(
-    page.getByText('The main newspaper links in the header and footer come from active items'),
+    page.getByText('The main newspaper links in the header and footer come from the sections'),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open Sections' })).toHaveAttribute(
     'href',
