@@ -44,21 +44,22 @@ export async function refreshReaderEdition(
   }
 }
 
-// The Edición Panfleto layer on a reader's own Portada (Panfleto consolidation P4): on by default, one switch
-// to hide or bring back. Remembered per browser.
+// The Edición Panfleto layer on a reader's own Portada (Panfleto consolidation P4). Three states, remembered per
+// browser: auto (no cookie: shown only when it adds something, lib/house/layer.ts), always ('1') or never ('0').
 export async function setHouseLayer(formData: FormData) {
-  const show = formData.get('show') === '1'
+  const show = String(formData.get('show') || 'auto')
   const cookieStore = await cookies()
-  if (show) cookieStore.delete(HOUSE_LAYER_COOKIE)
+  if (show !== '0' && show !== '1') cookieStore.delete(HOUSE_LAYER_COOKIE)
   else
-    cookieStore.set(HOUSE_LAYER_COOKIE, '0', {
+    cookieStore.set(HOUSE_LAYER_COOKIE, show, {
       maxAge: 60 * 60 * 24 * 365,
       path: '/',
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
     })
   revalidatePath('/tu-edicion')
-  redirect('/tu-edicion')
+  const back = String(formData.get('volver') || '/tu-edicion')
+  redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/tu-edicion')
 }
 
 // "N fuentes nuevas en <sección>": add them (subscribed in the background) or not now. Either way they're

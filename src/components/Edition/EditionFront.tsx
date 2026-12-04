@@ -1,18 +1,14 @@
 import Link from 'next/link'
 import React from 'react'
 
-import {
-  articleHref,
-  type EditionBase,
-  SourceByline,
-  sourceHref,
-  StoryCard,
-} from '@/components/Editorial/StoryCard'
+import { type EditionBase, StoryCard } from '@/components/Editorial/StoryCard'
 import type { Edition, EditionStory } from '@/lib/personalized/ranking'
-import { slugify } from '@/utilities/editorial'
+import { sectionHref } from '@/lib/taxonomy'
 import { cn } from '@/utilities/ui'
 
-// The edition's newspaper layout: lead, side stories, the most-discussed rail, the "several outlets" band and
+import { AgreementBand, conversationTitle, RailList } from './Rails'
+
+// The edition's newspaper layout: lead, side stories, the conversation rail, the agreement band and
 // the category sections. Shared by the reader's own edition (/tu-edicion) and the house edition on the
 // public front page (/), which differ only in where their links go (base).
 
@@ -26,22 +22,25 @@ type SectionLayout = (typeof SECTION_LAYOUTS)[number] | 'list' | 'wide-list'
 type EditionSectionData = { category: string; stories: EditionStory[] }
 
 // Feature and tiles need four stories to fill their shape; a shorter section reads as columns instead.
-const layoutFor = (section: EditionSectionData, index: number): SectionLayout => {
+export const layoutFor = (section: EditionSectionData, index: number): SectionLayout => {
   const layout = SECTION_LAYOUTS[index % SECTION_LAYOUTS.length]
   return section.stories.length < ROW_STORIES ? 'columns' : layout
 }
 
-// Each full section takes the next layout in turn, so the page changes rhythm as it goes down.
-function EditionSection({
+// Each full section takes the next layout in turn, so the page changes rhythm as it goes down. On the section's
+// own page the head is a plain title (title) with no "Todo en" link.
+export function EditionSection({
   base,
   layout,
   now,
   section,
+  title,
 }: {
   base: EditionBase
   layout: SectionLayout
   now: number
   section: EditionSectionData
+  title?: string
 }) {
   const [first, ...others] = section.stories
   const tiles = section.stories.slice(0, ROW_STORIES)
@@ -53,8 +52,8 @@ function EditionSection({
       className={`edition-section edition-section--${layout}`}
     >
       <div className="edition-section__head">
-        <h2>{section.category}</h2>
-        <Link href={`/sections/${slugify(section.category)}`}>Todo en {section.category} →</Link>
+        <h2>{title || section.category}</h2>
+        {!title && <Link href={sectionHref(section.category)}>Todo en {section.category} →</Link>}
       </div>
 
       {layout === 'feature' && first && (
@@ -148,30 +147,8 @@ export function EditionFront({
         </div>
       )}
       {discussed.length > 0 && (
-        <aside aria-label="Lo más comentado" className="edition-top__rail">
-          <h2 className="rail-title">Lo más comentado</h2>
-          <ol className="ranked-list">
-            {discussed.map((story, index) => (
-              <li key={story.url}>
-                <span aria-hidden className="ranked-list__n">
-                  {index + 1}
-                </span>
-                <div>
-                  <Link
-                    className="ranked-list__title"
-                    href={story.id ? articleHref(story.id, base) : story.url}
-                    prefetch={false}
-                  >
-                    {story.title}
-                  </Link>
-                  <p className="editorial-byline">
-                    <SourceByline base={base} feedId={story.feedId} feedTitle={story.feedTitle} />
-                    <span>{story.comments} comentarios</span>
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
+        <aside aria-label={conversationTitle()} className="edition-top__rail">
+          <RailList base={base} kind="conversation" stories={discussed} title={conversationTitle()} />
         </aside>
       )}
     </section>
@@ -184,39 +161,7 @@ export function EditionFront({
       </section>
     )}
 
-    {corroborated.length > 0 && (
-      <section aria-labelledby="varios-medios" className="edition-band">
-        <div className="ep-container">
-          <div className="edition-band__head">
-            <h2 id="varios-medios">{base === '/edicion' ? 'Lo que cuentan varios medios' : 'Lo que cuentan varios de tus medios'}</h2>
-            <p>{base === '/edicion' ? 'La misma historia, publicada por más de una de nuestras fuentes' : 'La misma historia, publicada por más de una de tus fuentes'}</p>
-          </div>
-          <div className="edition-band__items">
-            {corroborated.map((story) => (
-              <article className="edition-band__item" key={story.url}>
-                <span className="editorial-kicker">{story.sources.length} medios</span>
-                <h3 className="editorial-card__headline">
-                  <Link
-                    href={story.id ? articleHref(story.id, base) : story.url}
-                    prefetch={false}
-                  >
-                    {story.title}
-                  </Link>
-                </h3>
-                {story.excerpt && <p className="editorial-card__summary">{story.excerpt}</p>}
-                <div className="source-chips">
-                  {(story.sourceFeeds || []).map((source) => (
-                    <Link href={sourceHref(source.feedId, base)} key={source.feedId} prefetch={false}>
-                      {source.title}
-                    </Link>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-    )}
+    <AgreementBand base={base} stories={corroborated} />
 
     {(fullSections.length > 0 || shortSections.length > 0) && (
       <div className="edition-sections ep-container">

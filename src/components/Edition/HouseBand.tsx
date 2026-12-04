@@ -1,29 +1,26 @@
 import React from 'react'
 
 import { StoryCard } from '@/components/Editorial/StoryCard'
-import type { Edition } from '@/lib/personalized/ranking'
+import type { EditionStory } from '@/lib/personalized/ranking'
 
-const BAND_STORIES = 4
-
-// The Edición Panfleto as a layer over a reader's own Portada: its top stories in one band, always current
-// because it reads the house edition live rather than a copy of its sources.
+// The Edición Panfleto as a layer over a reader's own Portada: the house stories their own edition doesn't
+// already carry (lib/house/layer.ts decides which, and whether to show the band at all).
 export function HouseBand({
-  edition,
   hide,
   now,
+  stories,
 }: {
-  edition: Edition
   hide: (formData: FormData) => void
   now: number
+  stories: EditionStory[]
 }) {
-  const stories = edition.front.slice(0, BAND_STORIES)
   if (stories.length === 0) return null
 
   return (
     <section aria-labelledby="edicion-panfleto" className="edition-band house-band">
       <div className="ep-container">
         <div className="edition-band__head">
-          <h2 id="edicion-panfleto">De la Edición Panfleto</h2>
+          <h2 id="edicion-panfleto">También en la Edición Panfleto</h2>
           <form action={hide}>
             <input name="show" type="hidden" value="0" />
             <button className="underline" type="submit">

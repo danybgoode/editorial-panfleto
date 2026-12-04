@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib'
 
 import { hackerNewsItemId, makeExcerpt, rankEdition, type Edition, type SlimEntry } from './ranking'
+import { localizeEdition } from '../taxonomy'
 import { stripReaderChrome } from './readerHtml'
 import {
   ENTRIES_PAGE_LIMIT,
@@ -272,11 +273,11 @@ export const loadEdition = async ({
     await store.set(key, encode(built), STORE_TTL_SECONDS).catch((error) => {
       console.error('[tu-edicion] could not store an edition', { message: String(error) })
     })
-    return { builtAt: built.builtAt, edition: built.edition, state: 'built' }
+    return { builtAt: built.builtAt, edition: localizeEdition(built.edition), state: 'built' }
   }
 
   if (now - stored.builtAt < FRESH_MS) {
-    return { builtAt: stored.builtAt, edition: stored.edition, state: 'fresh' }
+    return { builtAt: stored.builtAt, edition: localizeEdition(stored.edition), state: 'fresh' }
   }
 
   const refresh = async () => {
@@ -305,7 +306,7 @@ export const loadEdition = async ({
     }
   }
 
-  return { builtAt: stored.builtAt, edition: stored.edition, refresh, state: 'stale' }
+  return { builtAt: stored.builtAt, edition: localizeEdition(stored.edition), refresh, state: 'stale' }
 }
 
 // A deliberate refresh builds beside the old edition and replaces it only after every fetch succeeds.

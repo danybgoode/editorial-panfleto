@@ -1,3 +1,5 @@
+import { sameSection } from '@/lib/taxonomy'
+
 // What a visitor reads before they have an account, kept only in their own browser (localStorage): a count of
 // stories opened per section of the house edition. Nothing about which story, nothing sent anywhere. The
 // sign-up picker reads it to pre-check the sections they actually read ("leíste 5").
@@ -34,7 +36,10 @@ export const recordSignal = (signals: ReadingSignals, section: string): ReadingS
 }
 
 // The picker's default: the sections they read, or every section when there's nothing to go on yet.
+// Counts recorded under an older name ("Tech") still count for its section ("Tecnología").
 export const preselectedSections = (sections: string[], signals: ReadingSignals): Set<string> => {
-  const read = sections.filter((section) => (signals[section] || 0) > 0)
+  const read = sections.filter((section) =>
+    Object.entries(signals).some(([name, count]) => count > 0 && sameSection(name, section)),
+  )
   return new Set(read.length > 0 ? read : sections)
 }

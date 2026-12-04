@@ -2,7 +2,9 @@
 // (fluxonline spike-personalized-editorial D3; personalized-edition D8). Tuning is wave 3, not this file:
 // if the page reads wrong, write it down for `editorial-ranking-tuning` instead of changing a number here.
 //
-// Pure and import-free on purpose, so the specs load it without Next or Payload.
+// Pure on purpose (its one import, taxonomy, is pure too), so the specs load it without Next or Payload.
+
+import { sectionLabel } from '../taxonomy'
 
 export type SlimEntry = {
   categoryTitle: string
@@ -289,7 +291,7 @@ export const rankEdition = ({
     })
 
     return {
-      category: lead.categoryTitle,
+      category: sectionLabel(lead.categoryTitle),
       comments,
       commentsUrl: discussion?.commentsUrl || reading.commentsUrl || lead.commentsUrl,
       excerpt: reading.excerpt,

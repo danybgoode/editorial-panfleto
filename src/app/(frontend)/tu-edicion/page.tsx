@@ -11,9 +11,10 @@ import { SuggestionBand } from '@/components/Edition/SuggestionBand'
 import { EarlierDays } from '@/components/Editorial/EntryList'
 import { RefreshEditionButton } from '@/components/Editorial/RefreshEditionButton'
 import { formatAge } from '@/components/Editorial/StoryCard'
-import { MinifluxRequestError } from '@/lib/miniflux/client'
 import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personalized/edition'
-import { loadHouseCatalog } from '@/lib/house/catalog'
+import { loadHouseCatalog, type CatalogCategory } from '@/lib/house/catalog'
+import { catalogOverlap, houseBandStories, parseHouseLayer } from '@/lib/house/layer'
+import { MinifluxRequestError, minifluxFetchAs, type MinifluxFeed } from '@/lib/miniflux/client'
 import { HOUSE_LAYER_COOKIE, loadHouseEdition, readerDisplayName } from '@/lib/house/edition'
 import { loadSuggestion } from '@/lib/house/suggestions'
 import { getEditionStore } from '@/lib/personalized/store'
@@ -66,10 +67,10 @@ async function loadPage(cookieValue: string | undefined) {
 }
 
 // New sources from the redacción this reader doesn't follow yet. Optional: never breaks the page.
-async function loadNewSources(reader: { key: string; userId: number }) {
+async function loadNewSources(reader: { key: string; userId: number }, catalog: CatalogCategory[]) {
   try {
     return await loadSuggestion({
-      catalog: await loadHouseCatalog(),
+      catalog,
       store: getEditionStore(),
       token: reader.key,
       userId: reader.userId,
@@ -80,10 +81,39 @@ async function loadNewSources(reader: { key: string; userId: number }) {
   }
 }
 
+// How much of the house catalog this reader follows (lib/house/layer.ts). Unknown counts as none, so a failure
+// shows the band (deduplicated) rather than hiding it.
+async function loadOverlap(reader: { key: string }, catalog: CatalogCategory[]) {
+  if (catalog.length === 0) return 0
+  try {
+    const feeds = await minifluxFetchAs<MinifluxFeed[]>(reader.key, '/feeds', { timeoutMs: 5000 })
+    return catalogOverlap(catalog, feeds.map((feed) => feed.feed_url || '').filter(Boolean))
+  } catch (error) {
+    console.error('[tu-edicion] could not read the reader feeds', { message: String(error) })
+    return 0
+  }
+}
+
+async function loadCatalog() {
+  try {
+    return await loadHouseCatalog()
+  } catch (error) {
+    console.error('[tu-edicion] catalog failed', { message: String(error) })
+    return []
+  }
+}
+
 // Both editions read the same clock, outside render.
 async function loadPageWithHouse(cookieValue: string | undefined, reader: { key: string; userId: number; username: string }) {
   const now = Date.now()
-  return Promise.all([loadPage(cookieValue), loadHouse(now), loadNewSources(reader), readerDisplayName(reader)])
+  const catalog = await loadCatalog()
+  return Promise.all([
+    loadPage(cookieValue),
+    loadHouse(now),
+    loadNewSources(reader, catalog),
+    readerDisplayName(reader),
+    loadOverlap(reader, catalog),
+  ])
 }
 
 export default async function PersonalizedEditionPage({
@@ -97,13 +127,14 @@ export default async function PersonalizedEditionPage({
   if (!reader) redirect('/')
 
   const { bienvenida, fuentes } = await searchParams
-  const showHouse = cookieStore.get(HOUSE_LAYER_COOKIE)?.value !== '0'
-  const [{ failure, loaded, now }, house, suggestion, displayName] = await loadPageWithHouse(cookieValue, reader)
+  const houseMode = parseHouseLayer(cookieStore.get(HOUSE_LAYER_COOKIE)?.value)
+  const [{ failure, loaded, now }, house, suggestion, displayName, overlap] = await loadPageWithHouse(cookieValue, reader)
   if (failure === 'rejected') redirect('/tu-edicion/salir')
 
   const edition = loaded?.edition
   const builtAt = loaded?.builtAt ?? now
   const lead = edition?.front[0]
+  const houseStories = house && edition ? houseBandStories({ house, mode: houseMode, overlap, own: edition }) : []
   return (
     <div className="newspaper-home">
       <section className="front-context ep-container" aria-label="Tu edición">
@@ -163,9 +194,9 @@ export default async function PersonalizedEditionPage({
         </>
       ) : (
         <>
-          {house && showHouse && <HouseBand edition={house} hide={setHouseLayer} now={now} />}
+          <HouseBand hide={setHouseLayer} now={now} stories={houseStories} />
           <EditionFront base="/tu-edicion" edition={edition} now={now} />
-          {!showHouse && (
+          {houseMode === 'off' && (
             <form action={setHouseLayer} className="ep-container house-band__restore">
               <input name="show" type="hidden" value="1" />
               <button className="underline" type="submit">
