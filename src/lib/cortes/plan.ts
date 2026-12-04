@@ -28,6 +28,8 @@ export type Corte = {
   id: string
   items: CorteItem[]
   kind: Kind
+  // The Instagram reel rendered for it (lib/reels), and which version of the corte it shows.
+  reel?: { hash: string; key: string; template: string }
   // The section of a 'seccion' corte, as the site names it ("Tecnología").
   section?: string
   status: 'approved' | 'draft' | 'rejected'
@@ -50,7 +52,8 @@ export const corteName = (corte: Pick<Corte, 'kind' | 'section'>) =>
   corte.kind === 'seccion' && corte.section ? `Lo mejor de ${corte.section}` : NAMES[corte.kind]
 export const SLOTS: Array<{ at: string; items: number; kind: Exclude<Kind, 'alcance'>; min: number }> = [
   { at: '07:10', items: 3, kind: 'matutina', min: 3 },
-  { at: '12:10', items: 3, kind: 'seccion', min: 3 },
+  // 13:10, not 12:10: La galera (a written campaign) takes 12:10–12:40 on the same channels.
+  { at: '13:10', items: 3, kind: 'seccion', min: 3 },
   { at: '15:10', items: 5, kind: 'sobremesa', min: 4 },
   { at: '18:10', items: 3, kind: 'seccion', min: 3 },
   { at: '21:10', items: 2, kind: 'cierre', min: 2 },
@@ -303,15 +306,28 @@ export const socialText = ({ base, day, id, items, kind, limit, section, source 
 
 const hashtag = (text: string) => `#${text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '')}`
 
-export const instagramText = (items: CorteItem[], section?: string) =>
-  [
+export const instagramText = (items: CorteItem[], section?: string, kind: Kind = section ? 'seccion' : 'sobremesa', day = '') => {
+  const list = items.map((item) => `${sentence(item.title)} (${listNames(item.outlets.map((o) => o.name))})`).join('\n\n')
+  if (kind === 'alcance') {
+    return [
+      `Alcance. ${sentence(items[0].title)}`,
+      `Ya lo publican ${listNames(items[0].outlets.map((o) => o.name))}.`,
+      'Link en el perfil.',
+      '#noticias #méxico #últimahora',
+    ].join('\n\n')
+  }
+  if (kind === 'matutina' || kind === 'cierre') {
+    return [`${NAMES[kind]}${day ? `, ${longDate(day)}` : ''}.`, list, 'Quién lo publicó y dónde leerlo: link en el perfil.', `#noticias #méxico ${hashtag(NAMES[kind])}`].join('\n\n')
+  }
+  return [
     section
       ? `Lo mejor de ${section} hoy: ${COUNT[items.length]?.toLowerCase() || items.length} historias y quién las publicó.`
       : `${COUNT[items.length] || items.length} temas para la mesa de hoy.`,
-    items.map((item) => `${sentence(item.title)} (${listNames(item.outlets.map((o) => o.name))})`).join('\n\n'),
+    list,
     section ? 'Desliza para verlas. Toda la sección, en el link del perfil.' : 'Link en el perfil.',
     section ? `#noticias #méxico ${hashtag(section)}` : '#noticias #méxico #sobremesa',
   ].join('\n\n')
+}
 
 export const compose = ({ base, createdAt, items, kind, at, section, warnings = [], writtenBy }: {
   at: string; base: string; createdAt: number; items: CorteItem[]; kind: Kind; section?: string; warnings?: string[]
@@ -324,7 +340,8 @@ export const compose = ({ base, createdAt, items, kind, at, section, warnings = 
   return {
     at, createdAt, deadline: createdAt + DECIDE_MS, id, items, kind, ...(section ? { section } : {}), status: 'draft',
     texts: {
-      ...(kind === 'sobremesa' || kind === 'seccion' ? { instagram: instagramText(items, section) } : {}),
+      // Every corte has an Instagram text; whether it goes depends on its picture (instagramMedia).
+      instagram: instagramText(items, section, kind, day),
       threads: socialText({ ...common, limit: 500, source: 'threads' }),
       x: socialText({ ...common, limit: X_LIMIT, source: 'x' }),
     },
@@ -359,6 +376,30 @@ export const settle = (corte: Corte, now: number): Corte =>
 
 export const FEED_DAY_MS = 24 * 60 * MINUTE
 
+// --- reels ------------------------------------------------------------------------------------------------------
+
+// Which version of a corte a reel shows: a reel rendered before the owner edited a headline is stale.
+export const reelHash = (corte: Pick<Corte, 'at' | 'items' | 'kind' | 'section'>) => {
+  const text = JSON.stringify([corte.kind, corte.section || '', corte.at, corte.items.map((i) => [i.title, i.outlets.map((o) => o.name)])])
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0
+  return hash.toString(36)
+}
+export const reelReady = (corte: Corte) => Boolean(corte.reel && corte.reel.hash === reelHash(corte))
+export const reelUrl = (corte: Corte, base: string) => `${base}/cortes/${corte.id}/reel.mp4?v=${corte.reel?.hash || ''}`
+// Matches the cover frame each template chooses (lib/reels/templates.tsx), close enough for every one.
+const REEL_COVER_MS = 2600
+
+// What Instagram gets: a ready reel; otherwise the carousel (sections) or the list card (sobremesa); otherwise
+// nothing yet: the next feeder visit after the reel is rendered adds the Instagram post on its own.
+export const instagramChannel = (corte: Corte, base: string) => {
+  const text = corte.texts.instagram
+  if (!text) return {}
+  if (reelReady(corte)) return { instagram: { text, video: { cover_ms: REEL_COVER_MS, url: reelUrl(corte, base) } } }
+  if (corte.kind === 'seccion' || corte.kind === 'sobremesa') return { instagram: { images: instagramImages(corte, base), text } }
+  return {}
+}
+
 // A section goes to Instagram as a carousel (cover, one slide per story, the way to the rest); the sobremesa
 // as its one list card.
 export const carouselSlides = (corte: Corte) => corte.items.length + 2
@@ -385,7 +426,7 @@ export const feedPosts = (cortes: Corte[], base: string, now: number) =>
       channels: {
         threads: { text: corte.texts.threads },
         twitter: { text: corte.texts.x },
-        ...(corte.texts.instagram ? { instagram: { images: instagramImages(corte, base), text: corte.texts.instagram } } : {}),
+        ...instagramChannel(corte, base),
       },
       // An hour after the decision closes it is old news, whatever was down.
       expires: stamp(corte.deadline + 60 * MINUTE),

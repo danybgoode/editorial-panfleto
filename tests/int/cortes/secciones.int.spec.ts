@@ -7,9 +7,9 @@ import { isCorteId } from '@/lib/cortes/store'
 import type { Edition, EditionStory } from '@/lib/personalized/ranking'
 
 const BASE = 'https://panfleto.com.mx'
-// Friday 4 Dec 2026, 11:50 in Mexico City (UTC-6): twenty minutes before the 12:10 section post.
-const NOW = Date.UTC(2026, 11, 4, 17, 50)
-const SATURDAY = Date.UTC(2026, 11, 5, 17, 50)
+// Friday 4 Dec 2026, 12:50 in Mexico City (UTC-6): twenty minutes before the 13:10 section post.
+const NOW = Date.UTC(2026, 11, 4, 18, 50)
+const SATURDAY = Date.UTC(2026, 11, 5, 18, 50)
 
 let n = 0
 const story = (category: string, outlet: string, over: Partial<EditionStory> = {}): EditionStory => {
@@ -33,10 +33,10 @@ const items = ['La UE abre otra investigación a la nube de Microsoft', 'Temor p
   'Lo que sabemos del nuevo chip de Apple'].map(item)
 
 describe('the section of the day', () => {
-  it('has two slots, at 12:10 and 18:10, each with its own id', () => {
+  it('has two slots, at 13:10 and 18:10, each with its own id', () => {
     expect(dueSlot(NOW)?.kind).toBe('seccion')
     expect(dueSlot(Date.UTC(2026, 11, 5, 0, 0))?.kind).toBe('seccion')
-    expect(slotId('2026-12-04', { at: '12:10', kind: 'seccion' })).toBe('2026-12-04-seccion-1210')
+    expect(slotId('2026-12-04', { at: '13:10', kind: 'seccion' })).toBe('2026-12-04-seccion-1310')
     expect(slotId('2026-12-04', { at: '07:10', kind: 'matutina' })).toBe('2026-12-04-matutina')
     expect(isCorteId('2026-12-04-seccion-1810')).toBe(true)
   })
@@ -73,18 +73,18 @@ describe('the section of the day', () => {
       section('Noticias', ['Reforma', 'El País', 'BBC', 'Reuters', 'NYT']),
       section('Cultura', ['Letras Libres', 'Nexos', 'El País', 'Gatopardo']),
     ])
-    const told = { at: '2026-12-02 12:10', kind: 'seccion', section: 'Noticias' } as Corte
+    const told = { at: '2026-12-02 13:10', kind: 'seccion', section: 'Noticias' } as Corte
     expect(pickSection(today, [told], NOW)?.category).toBe('Cultura')
-    expect(pickSection(today, [{ ...told, at: '2026-11-30 12:10' }], NOW)?.category).toBe('Noticias')
+    expect(pickSection(today, [{ ...told, at: '2026-11-30 13:10' }], NOW)?.category).toBe('Noticias')
     expect(pickSection(today, [], SATURDAY)?.category).toBe('Cultura')
   })
 })
 
 describe('a section corte', () => {
-  const corte = compose({ at: '2026-12-04 12:10', base: BASE, createdAt: NOW, items, kind: 'seccion', section: 'Tecnología', writtenBy: 'model' })
+  const corte = compose({ at: '2026-12-04 13:10', base: BASE, createdAt: NOW, items, kind: 'seccion', section: 'Tecnología', writtenBy: 'model' })
 
   it('is named for its section and written for each network', () => {
-    expect(corte.id).toBe('2026-12-04-seccion-1210')
+    expect(corte.id).toBe('2026-12-04-seccion-1310')
     expect(corteName(corte)).toBe('Lo mejor de Tecnología')
     expect(corte.texts.x).toMatch(/^Lo mejor de Tecnología, viernes 4 de diciembre\./)
     expect(corte.texts.x).toContain('utm_campaign=secciones')
