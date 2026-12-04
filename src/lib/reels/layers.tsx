@@ -11,15 +11,7 @@ import { clampHeadline } from '@/lib/social/card'
 export const REEL = { height: 1920, width: 1080 }
 export const SAFE = { bottom: 1600, side: 90, top: 240 }
 
-export const TOKENS = {
-  accent: '#7b1e2b',
-  ink: '#171513',
-  muted: '#6f6860',
-  navy: '#17263a',
-  paper: '#fbfaf7',
-  rose: '#f0a0a9',
-  rule: '#d8d1c8',
-}
+export { TOKENS } from '@/lib/design/tokens'
 
 let font: Buffer | null = null
 const gelasio = async () => {

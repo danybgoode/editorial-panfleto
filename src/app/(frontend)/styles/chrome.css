@@ -1,0 +1,334 @@
+/* Site chrome: header (masthead, section strip, panels), buttons, footer */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--ep-paper) 94%, var(--background));
+  border-bottom: 1px solid var(--ep-rule);
+  backdrop-filter: blur(14px);
+  transform: translateZ(0);
+  transition: box-shadow 180ms ease;
+}
+
+.site-header.is-compact {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ep-ink) 9%, transparent);
+}
+
+/* Row one: menu (and the date, wide screens) · wordmark · search and account. The side cells share the
+   leftover width equally so the wordmark stays centred whatever sits beside it. */
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: clamp(0.45rem, 1.4vw, 0.9rem);
+  border-bottom: 1px solid var(--ep-ink);
+  transition: padding 140ms ease;
+}
+
+.masthead__start,
+.masthead__end {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.masthead__end {
+  justify-content: flex-end;
+}
+
+.masthead__date {
+  display: none;
+  overflow: hidden;
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-xs);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.site-wordmark,
+.site-footer__wordmark {
+  font-family: var(--ep-serif);
+  color: var(--ep-ink);
+  font-size: var(--ep-fs-wordmark);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  transition: font-size 140ms ease;
+}
+
+.site-header.is-compact .masthead {
+  padding-block: 0.3rem;
+}
+
+.site-header.is-compact .site-wordmark {
+  font-size: var(--ep-fs-h2);
+}
+
+/* A square, fixed-size tap target. Never takes its size from anything else. */
+.icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ep-ink);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--ep-rule);
+}
+
+.icon-button--filled {
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--ep-ink);
+  background: var(--ep-paper);
+  color: var(--ep-ink);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-sm);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button--small {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  font-size: var(--ep-fs-xs);
+}
+
+.button--primary {
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+/* Row two: where to read. Scrolls sideways on a phone and never wraps. */
+.section-strip__inner {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.section-strip__inner::-webkit-scrollbar {
+  display: none;
+}
+
+.section-strip__item {
+  flex: 0 0 auto;
+  padding-block: 0.65rem 0.55rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ep-ink);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.section-strip__item:hover,
+.section-strip__item.is-active {
+  color: var(--ep-accent);
+}
+
+.section-strip__item.is-active {
+  border-bottom-color: var(--ep-accent);
+}
+
+.section-strip__rule {
+  flex: 0 0 1px;
+  align-self: stretch;
+  margin-block: 0.55rem;
+  background: var(--ep-rule);
+}
+
+.site-header.is-compact .section-strip__item {
+  padding-block: 0.5rem 0.45rem;
+}
+
+/* Panels: the menu (full index) and the account. They drop under the header, full width on a phone. */
+.panel {
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  border-top: 1px solid var(--ep-rule);
+  background: var(--ep-paper-muted);
+}
+
+.panel__inner {
+  display: grid;
+  padding-block: 0.75rem 1.25rem;
+}
+
+.panel__columns {
+  gap: 1.25rem;
+}
+
+.panel__group {
+  display: grid;
+  align-content: start;
+}
+
+.panel__heading {
+  margin: 0 0 0.25rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.panel__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--ep-rule);
+  background: transparent;
+  color: var(--ep-ink);
+  font: inherit;
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel__item:hover {
+  color: var(--ep-accent);
+}
+
+.panel__note {
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-xs);
+}
+
+.panel--account .panel__inner {
+  max-width: 26rem;
+  margin-right: max(1rem, calc((100% - var(--ep-max)) / 2));
+  margin-left: auto;
+}
+
+@media (width >= 48rem) {
+  .masthead__date {
+    display: block;
+  }
+
+  .panel__columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .section-strip__inner {
+    justify-content: center;
+  }
+}
+
+
+/* Footer */
+.site-footer {
+  margin-top: auto;
+  border-top: 2px solid var(--ep-ink);
+  background: var(--ep-paper-muted);
+}
+
+.site-footer__grid {
+  display: grid;
+  gap: 2rem;
+  padding-block: 2rem;
+}
+
+.site-footer__wordmark {
+  text-align: left;
+  font-size: var(--ep-fs-lead);
+}
+
+.site-footer__nav {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+
+.site-footer__nav h2 {
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.site-footer__nav a {
+  color: var(--ep-ink);
+}
+
+.site-footer__brand {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.site-footer__brand p {
+  max-width: 22rem;
+  color: var(--ep-muted);
+}
+
+.site-footer__note {
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-xs);
+}
+
+.site-footer__theme {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-footer__theme button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ep-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-footer__theme button[aria-pressed='true'] {
+  color: var(--ep-ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.site-footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-block: 1rem;
+  border-top: 1px solid var(--ep-rule);
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-sm);
+}

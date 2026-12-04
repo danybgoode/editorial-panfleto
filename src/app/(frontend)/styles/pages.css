@@ -1,0 +1,295 @@
+/* Other pages: app sign-in, cortes and their review, page header, chips */
+
+/* Signing in from the installed app (lib/auth0/handoff.ts) */
+.app-signin {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--ep-ink) 45%, transparent);
+}
+
+.app-signin__panel {
+  display: grid;
+  gap: 0.75rem;
+  width: min(26rem, 100%);
+  padding: 1.5rem;
+  background: var(--ep-paper);
+  border: 1px solid var(--ep-ink);
+  font-family: var(--ep-sans);
+}
+
+.app-signin__panel h2 {
+  font-family: var(--ep-serif);
+  font-size: var(--ep-fs-2xl);
+}
+
+.app-handoff__code {
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-3xl);
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-signin__go {
+  display: inline-flex;
+  justify-content: center;
+  padding: 0.7rem 1rem;
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+  font-weight: 600;
+}
+
+.app-signin__cancel {
+  justify-self: start;
+  color: var(--ep-muted);
+  text-decoration: underline;
+}
+
+/* Los cortes: the three daily editions, the Alcance, and the owner's review page */
+.corte {
+  max-width: 52rem;
+  padding-bottom: 4rem;
+}
+
+.corte__stories,
+.corte__archive ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corte__stories > li {
+  padding: 1.4rem 0;
+  border-bottom: 1px solid var(--ep-rule);
+}
+
+.corte__stories h2 {
+  font-family: var(--ep-serif);
+  font-size: var(--ep-fs-h2);
+  font-weight: 700;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.corte__stories > li:first-child h2 {
+  font-size: var(--ep-fs-h1);
+  line-height: 1.08;
+}
+
+.corte__stories p,
+.corte__archive span {
+  margin-top: 0.55rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-md);
+}
+
+.corte__stories p a,
+.corte__more a,
+.corte__empty a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.corte__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.corte__empty {
+  padding-top: 1.5rem;
+}
+
+.corte__archive {
+  margin-top: 3rem;
+}
+
+.corte__archive h2 {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ep-ink);
+  font-weight: 700;
+}
+
+.corte__archive li {
+  display: grid;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--ep-rule);
+  font-family: var(--ep-serif);
+}
+
+.corte-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--ep-rule);
+}
+
+.corte-strip strong {
+  color: var(--ep-accent);
+}
+
+.corte-review form,
+.corte-review label,
+.corte-review details {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.corte-review form {
+  gap: 1.2rem;
+  padding-top: 1.2rem;
+}
+
+.corte-review label span {
+  color: var(--ep-muted);
+  font-size: var(--ep-fs-md);
+}
+
+.corte-review a {
+  text-decoration: underline;
+}
+
+.corte-review textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ep-rule);
+  background: transparent;
+  color: inherit;
+  font-family: var(--ep-serif);
+  font-size: var(--ep-fs-lg);
+  line-height: 1.35;
+}
+
+.corte-review img {
+  width: min(100%, 24rem);
+  height: auto;
+  border: 1px solid var(--ep-rule);
+}
+
+.corte-review__warning {
+  margin-top: 1rem;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--ep-accent);
+}
+
+.corte-review__buttons {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.8rem;
+  padding-block: 0.8rem max(0.8rem, env(safe-area-inset-bottom, 0px));
+  background: var(--ep-paper);
+}
+
+.corte-review__buttons button {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 1px solid var(--ep-ink);
+  font-weight: 700;
+}
+
+.corte-review__buttons button[value='publicar'] {
+  flex: 1;
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+/* --- Page header: edition, section and source pages share it (breadcrumb, title, meta, chips) --- */
+.page-header {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: clamp(0.9rem, 2.4vw, 1.5rem);
+  border-bottom: 2px solid var(--ep-ink);
+}
+
+.page-header__title {
+  font-family: var(--ep-serif);
+  font-size: var(--ep-fs-h1);
+  font-weight: 700;
+  line-height: 1.06;
+}
+
+.page-header__meta {
+  color: var(--ep-muted);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.breadcrumb a {
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--ep-accent);
+}
+
+.chip-strip {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-strip a {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--ep-rule);
+  font-family: var(--ep-sans);
+  font-size: var(--ep-fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chip-strip a:hover {
+  border-color: var(--ep-ink);
+}
+
+.section-page > .page-header {
+  margin-bottom: 0;
+}
+
+.story-rail + .story-rail {
+  margin-top: 1.5rem;
+}
+
+/* A section's carousel in the owner's review: the slides side by side, scrolling sideways. */
+.corte-review__carousel {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.corte-review__carousel img {
+  flex: 0 0 min(70%, 18rem);
+  height: auto;
+}
+
+.corte-review video {
+  width: min(100%, 18rem);
+  height: auto;
+  margin-block: 0.75rem;
+}

@@ -4,6 +4,8 @@ import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import React from 'react'
 
+import { TOKENS } from '@/lib/design/tokens'
+
 // The one share card: paper, a rule, a headline in the newspaper's serif. Gelasio has Georgia's metrics and an open licence
 // (src/assets/fonts/OFL.txt); Georgia itself cannot be shipped.
 export const shareCardSize = { height: 630, width: 1200 }
@@ -27,8 +29,8 @@ export async function shareCard({ headline, kicker }: { headline: string; kicker
     (
       <div
         style={{
-          background: '#fbfaf7',
-          color: '#171513',
+          background: TOKENS.paper,
+          color: TOKENS.ink,
           display: 'flex',
           flexDirection: 'column',
           fontFamily: 'Gelasio',
@@ -40,19 +42,19 @@ export async function shareCard({ headline, kicker }: { headline: string; kicker
         <div
           style={{
             alignItems: 'flex-end',
-            borderBottom: '6px solid #171513',
+            borderBottom: `6px solid ${TOKENS.ink}`,
             display: 'flex',
             justifyContent: 'space-between',
             paddingBottom: 18,
           }}
         >
           <div style={{ display: 'flex', fontSize: 52, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
-          <div style={{ color: '#7b1e2b', display: 'flex', fontSize: 28, lineHeight: 1 }}>{clampHeadline(kicker, 40)}</div>
+          <div style={{ color: TOKENS.accent, display: 'flex', fontSize: 28, lineHeight: 1 }}>{clampHeadline(kicker, 40)}</div>
         </div>
         <div style={{ alignItems: 'center', display: 'flex', flexGrow: 1 }}>
           <div style={{ display: 'flex', fontSize: headlineSize(text.length), lineHeight: 1.12 }}>{text}</div>
         </div>
-        <div style={{ color: '#6f6860', display: 'flex', fontSize: 26 }}>panfleto.com.mx</div>
+        <div style={{ color: TOKENS.muted, display: 'flex', fontSize: 26 }}>panfleto.com.mx</div>
       </div>
     ),
     { ...shareCardSize, fonts: [{ data: font, name: 'Gelasio', style: 'normal', weight: 700 }] },
@@ -71,23 +73,23 @@ export async function listCard({ date, items, kicker }: {
     (
       <div
         style={{
-          background: '#fbfaf7', color: '#171513', display: 'flex', flexDirection: 'column', fontFamily: 'Gelasio', height: '100%',
+          background: TOKENS.paper, color: TOKENS.ink, display: 'flex', flexDirection: 'column', fontFamily: 'Gelasio', height: '100%',
           padding: '64px 72px', width: '100%',
         }}
       >
-        <div style={{ alignItems: 'flex-end', borderBottom: '7px solid #171513', display: 'flex', justifyContent: 'space-between', paddingBottom: 22 }}>
+        <div style={{ alignItems: 'flex-end', borderBottom: `7px solid ${TOKENS.ink}`, display: 'flex', justifyContent: 'space-between', paddingBottom: 22 }}>
           <div style={{ display: 'flex', fontSize: 50, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
-          <div style={{ color: '#7b1e2b', display: 'flex', fontSize: 38, lineHeight: 1 }}>{kicker}</div>
+          <div style={{ color: TOKENS.accent, display: 'flex', fontSize: 38, lineHeight: 1 }}>{kicker}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'space-around', padding: '24px 0' }}>
           {items.map((item) => (
             <div key={item.title} style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', fontSize, lineHeight: 1.15 }}>{clampHeadline(item.title, 110)}</div>
-              <div style={{ color: '#7b1e2b', display: 'flex', fontSize: 27, marginTop: 8 }}>{clampHeadline(item.outlets, 64)}</div>
+              <div style={{ color: TOKENS.accent, display: 'flex', fontSize: 27, marginTop: 8 }}>{clampHeadline(item.outlets, 64)}</div>
             </div>
           ))}
         </div>
-        <div style={{ color: '#6f6860', display: 'flex', fontSize: 28, justifyContent: 'space-between' }}>
+        <div style={{ color: TOKENS.muted, display: 'flex', fontSize: 28, justifyContent: 'space-between' }}>
           <div style={{ display: 'flex' }}>{date}</div>
           <div style={{ display: 'flex' }}>panfleto.com.mx</div>
         </div>
@@ -99,11 +101,7 @@ export async function listCard({ date, items, kicker }: {
 
 // --- the carousel: a section's best stories, one slide each, 4:5 ------------------------------------------------
 // Colours are the site's tokens (paper, ink, accent, muted, rule); no publisher photos, ever.
-const INK = '#171513'
-const PAPER = '#fbfaf7'
-const ACCENT = '#7b1e2b'
-const MUTED = '#6f6860'
-const ROSE = '#f0a0a9'
+const { accent: ACCENT, ink: INK, muted: MUTED, paper: PAPER, rose: ROSE } = TOKENS
 export const slideSize = { height: 1350, width: 1080 }
 
 const gelasio = async () => [
@@ -143,13 +141,13 @@ export async function slideCard(slide: Slide) {
           <div key="s" style={{ display: 'flex', fontSize: slide.section.length > 10 ? 132 : 168, lineHeight: 1, marginTop: 12 }}>
             {slide.section}
           </div>,
-          <div key="d" style={{ color: '#d8d1c8', display: 'flex', fontSize: 44, lineHeight: 1.2, marginTop: 36 }}>
+          <div key="d" style={{ color: TOKENS.rule, display: 'flex', fontSize: 44, lineHeight: 1.2, marginTop: 36 }}>
             {`${slide.total} historias de hoy y quién las publicó`}
           </div>,
         ],
         [
-          <div key="a" style={{ color: '#d8d1c8', display: 'flex', fontSize: 32 }}>{slide.date}</div>,
-          <div key="b" style={{ color: '#d8d1c8', display: 'flex', fontSize: 32 }}>Desliza →</div>,
+          <div key="a" style={{ color: TOKENS.rule, display: 'flex', fontSize: 32 }}>{slide.date}</div>,
+          <div key="b" style={{ color: TOKENS.rule, display: 'flex', fontSize: 32 }}>Desliza →</div>,
         ],
       ),
       { ...slideSize, fonts },
@@ -187,7 +185,7 @@ export async function slideCard(slide: Slide) {
       ],
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', fontSize: 40 }}>{slide.url}</div>
-        <div style={{ color: '#f4d6da', display: 'flex', fontSize: 32, marginTop: 10 }}>Link en el perfil</div>
+        <div style={{ color: TOKENS.rose, display: 'flex', fontSize: 32, marginTop: 10 }}>Link en el perfil</div>
       </div>,
     ),
     { ...slideSize, fonts },
