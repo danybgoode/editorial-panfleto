@@ -6,7 +6,7 @@ import React from 'react'
 import { EditionFront } from '@/components/Edition/EditionFront'
 import { ArticleCard } from '@/components/Editorial/ArticleCard'
 import { formatAge } from '@/components/Editorial/StoryCard'
-import { NAMES } from '@/lib/cortes/plan'
+import { corteName } from '@/lib/cortes/plan'
 import { publishedCortes } from '@/lib/cortes/store'
 import { loadHouseEdition } from '@/lib/house/edition'
 import type { EditionResult } from '@/lib/personalized/edition'
@@ -113,7 +113,7 @@ export default async function HomePage() {
 
       {corte && (
         <p className="corte-strip ep-container">
-          <strong>{NAMES[corte.kind]}</strong>
+          <strong>{corteName(corte)}</strong>
           <Link href={`/cortes/${corte.id}`} prefetch={false}>
             {corte.items[0].title}
             {corte.items.length > 1 ? ` y ${corte.items.length - 1} más` : ''} →

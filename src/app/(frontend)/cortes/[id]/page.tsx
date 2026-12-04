@@ -5,7 +5,7 @@ import React, { cache } from 'react'
 
 import { CorteStories } from '@/components/Cortes/CorteStories'
 import { headline, summary } from '@/lib/cortes/page'
-import { longDate, NAMES } from '@/lib/cortes/plan'
+import { longDate, corteName } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { getServerSideURL } from '@/utilities/getURL'
 
@@ -48,7 +48,7 @@ export default async function CortePage({ params }: PageProps) {
         <p>
           {longDate(corte.at.slice(0, 10))}, {corte.at.slice(11)}
         </p>
-        <h1>{NAMES[corte.kind]}</h1>
+        <h1>{corteName(corte)}</h1>
         {corte.kind === 'alcance' && <p>Alcance le decían en la prensa a la noticia que llegaba con la edición cerrada.</p>}
       </header>
       <CorteStories corte={corte} />

@@ -1,13 +1,15 @@
 import { titleTokens, type Edition, type EditionStory } from '@/lib/personalized/ranking'
+import { sameSection, sectionSlug } from '@/lib/taxonomy'
 
 // The cortes: three editions a day and, when three newsrooms run the same story, an Alcance. This file decides
 // what goes in one and how it reads on each network. Pure: no clock, no network, so the specs cover it.
 //
 // House rules (the owner's, 3 Dec 2026): name the outlet, always. One outlet is a story, three is an Alcance.
+// Added 4 Dec 2026: twice a day, the best of one section ("Lo mejor de Tecnología"), chosen by pickSection.
 // None of the words in BANNED. Changed 4 Dec 2026: a corte goes out unless a person
 // blocks it in time; a yes only sends it sooner.
 
-export type Kind = 'alcance' | 'cierre' | 'matutina' | 'sobremesa'
+export type Kind = 'alcance' | 'cierre' | 'matutina' | 'seccion' | 'sobremesa'
 export type Outlet = { feedId: number; name: string }
 export type CorteItem = {
   entryId?: number
@@ -26,6 +28,8 @@ export type Corte = {
   id: string
   items: CorteItem[]
   kind: Kind
+  // The section of a 'seccion' corte, as the site names it ("Tecnología").
+  section?: string
   status: 'approved' | 'draft' | 'rejected'
   texts: { instagram?: string; threads: string; x: string }
   warnings: string[]
@@ -37,13 +41,23 @@ export const NAMES: Record<Kind, string> = {
   alcance: 'Alcance',
   cierre: 'El cierre',
   matutina: 'La matutina',
+  seccion: 'Lo mejor de la sección',
   sobremesa: 'La sobremesa',
 }
+
+// What a corte is called wherever it is shown: "Lo mejor de Cultura" for a section, the edition's name otherwise.
+export const corteName = (corte: Pick<Corte, 'kind' | 'section'>) =>
+  corte.kind === 'seccion' && corte.section ? `Lo mejor de ${corte.section}` : NAMES[corte.kind]
 export const SLOTS: Array<{ at: string; items: number; kind: Exclude<Kind, 'alcance'>; min: number }> = [
   { at: '07:10', items: 3, kind: 'matutina', min: 3 },
+  { at: '12:10', items: 3, kind: 'seccion', min: 3 },
   { at: '15:10', items: 5, kind: 'sobremesa', min: 4 },
+  { at: '18:10', items: 3, kind: 'seccion', min: 3 },
   { at: '21:10', items: 2, kind: 'cierre', min: 2 },
 ]
+// Editions have one id a day; sections two, so theirs carries the hour.
+export const slotId = (day: string, slot: { at: string; kind: Kind }) =>
+  slot.kind === 'seccion' ? `${day}-seccion-${slot.at.replace(':', '')}` : `${day}-${slot.kind}`
 const MINUTE = 60_000
 // feeder knocks every ten minutes, so a draft is in the owner's hand 15 to 25 minutes before its hour.
 export const LEAD_MS = 25 * MINUTE
@@ -190,6 +204,45 @@ export const pickAlcance = (edition: Edition, told: string[], now: number) =>
     .filter((story) => !told.some((title) => sameStory(title, story.title)))
     .sort((a, b) => outletsOf(b).length - outletsOf(a).length || b.score - a.score)[0]
 
+// --- the section of the day ----------------------------------------------------------------------------------
+
+// A section earns a post with enough stories from enough newsrooms; the same one rests for a few days, and on
+// weekends the lighter sections get a push. Never the catch-alls.
+export const SECTION_MIN_STORIES = 4
+export const SECTION_MIN_OUTLETS = 3
+export const SECTION_REST_DAYS = 3
+const NEVER_SECTIONS = new Set(['otros', 'foros'])
+const WEEKEND_SECTIONS = new Set(['cultura', 'ciencia', 'viajes', 'deportes'])
+const DAY_MS = 24 * 60 * MINUTE
+
+const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())
+
+export const pickSection = (edition: Edition, recent: Corte[], now: number) => {
+  const { day } = localStamp(now)
+  const today = new Date(`${day}T12:00:00Z`).getTime()
+  const rested = new Set(
+    recent
+      .filter((c) => c.kind === 'seccion' && c.section)
+      .filter((c) => (today - new Date(`${c.at.slice(0, 10)}T12:00:00Z`).getTime()) / DAY_MS < SECTION_REST_DAYS)
+      .map((c) => sectionSlug(c.section || '')),
+  )
+  const weekend = isWeekend(day)
+  const options = edition.sections
+    .filter((section) => !NEVER_SECTIONS.has(sectionSlug(section.category)) && !rested.has(sectionSlug(section.category)))
+    .map((section) => {
+      const seen = new Set<string>()
+      const stories = [...section.stories, ...(edition.corroborated || []).filter((s) => sameSection(s.category, section.category))]
+        .filter((story) => /^https?:\/\//.test(story.url) && outletsOf(story).length > 0)
+        .filter((story) => (seen.has(story.url) ? false : (seen.add(story.url), true)))
+      const outlets = new Set(stories.flatMap((story) => outletsOf(story).map((o) => o.name)))
+      const boost = weekend && WEEKEND_SECTIONS.has(sectionSlug(section.category)) ? 1.5 : 1
+      return { category: section.category, outlets: outlets.size, score: (stories.length + outlets.size) * boost, stories }
+    })
+    .filter((option) => option.stories.length >= SECTION_MIN_STORIES && option.outlets >= SECTION_MIN_OUTLETS)
+    .sort((a, b) => b.score - a.score)
+  return options[0] ? { category: options[0].category, stories: options[0].stories } : null
+}
+
 // A number the sources never printed is the cheapest lie to catch. "24" in the title must be "24" in the source.
 export const strayNumbers = (title: string, source: string) => {
   const digits = (text: string) => (text.match(/\d+(?:[.,]\d+)*/g) || []).map((n) => n.replace(/[.,]/g, ''))
@@ -212,10 +265,9 @@ export const X_LIMIT = 280
 export const xLength = (text: string) => [...text.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].length
 
 export const corteUrl = (base: string, id: string, kind: Kind, source: string) =>
-  `${base}/cortes/${id}?utm_source=${source}&utm_medium=social&utm_campaign=${kind === 'alcance' ? 'alcance' : 'cortes'}`
+  `${base}/cortes/${id}?utm_source=${source}&utm_medium=social&utm_campaign=${kind === 'alcance' ? 'alcance' : kind === 'seccion' ? 'secciones' : 'cortes'}`
 
-const body = (kind: Kind, day: string, items: CorteItem[], shown: number) => {
-  const name = NAMES[kind]
+const body = (kind: Kind, day: string, items: CorteItem[], shown: number, name: string) => {
   const lines = items.slice(0, shown).map((item) => sentence(item.title))
   if (kind === 'alcance') {
     return [`${name}. ${lines[0]}`, `Ya lo publican ${listNames(items[0].outlets.map((o) => o.name))}.`]
@@ -224,45 +276,55 @@ const body = (kind: Kind, day: string, items: CorteItem[], shown: number) => {
     const many = items[0].outlets.length > 1 ? `Lo que más medios contaron hoy: ` : 'De hoy queda esto: '
     return [`${name}.`, `${many}${lines[0]}`, ...(lines[1] ? [`Para leer sin prisa: ${lines[1]}`] : [])]
   }
-  return kind === 'matutina'
+  return kind === 'matutina' || kind === 'seccion'
     ? [`${name}, ${longDate(day)}.`, lines.join('\n')]
     : [`${name}. ${COUNT[items.length] || items.length} temas${shown < items.length ? ', entre ellos' : ''}:`, lines.join('\n')]
 }
 
 // The fullest version that fits: first the sign-off goes, then the last lines.
-export const socialText = ({ base, day, id, items, kind, limit, source }: {
-  base: string; day: string; id: string; items: CorteItem[]; kind: Kind; limit: number; source: 'threads' | 'x'
+export const socialText = ({ base, day, id, items, kind, limit, section, source }: {
+  base: string; day: string; id: string; items: CorteItem[]; kind: Kind; limit: number; section?: string; source: 'threads' | 'x'
 }) => {
   const url = corteUrl(base, id, kind, source)
-  const signOff = { alcance: '', cierre: 'Con eso puedes cerrar el día:', matutina: 'Quién lo publicó y dónde leerlo:', sobremesa: 'Escoge uno y pasa la sal:' }[kind]
+  const name = corteName({ kind, section })
+  const signOff = {
+    alcance: '', cierre: 'Con eso puedes cerrar el día:', matutina: 'Quién lo publicó y dónde leerlo:',
+    seccion: 'Toda la sección, con quién publicó cada historia:', sobremesa: 'Escoge uno y pasa la sal:',
+  }[kind]
   const length = source === 'x' ? xLength : (text: string) => [...text].length
   for (let shown = items.length; shown >= 1; shown--) {
     for (const last of signOff ? [signOff, ''] : ['']) {
-      const text = [...body(kind, day, items, shown), last ? `${last}\n${url}` : url].join('\n\n')
+      const text = [...body(kind, day, items, shown, name), last ? `${last}\n${url}` : url].join('\n\n')
       if (length(text) <= limit) return text
     }
   }
-  return `${NAMES[kind]}.\n\n${url}`
+  return `${name}.\n\n${url}`
 }
 
-export const instagramText = (items: CorteItem[]) =>
+const hashtag = (text: string) => `#${text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '')}`
+
+export const instagramText = (items: CorteItem[], section?: string) =>
   [
-    `${COUNT[items.length] || items.length} temas para la mesa de hoy.`,
+    section
+      ? `Lo mejor de ${section} hoy: ${COUNT[items.length]?.toLowerCase() || items.length} historias y quién las publicó.`
+      : `${COUNT[items.length] || items.length} temas para la mesa de hoy.`,
     items.map((item) => `${sentence(item.title)} (${listNames(item.outlets.map((o) => o.name))})`).join('\n\n'),
-    'Link en el perfil.',
-    '#noticias #méxico #sobremesa',
+    section ? 'Desliza para verlas. Toda la sección, en el link del perfil.' : 'Link en el perfil.',
+    section ? `#noticias #méxico ${hashtag(section)}` : '#noticias #méxico #sobremesa',
   ].join('\n\n')
 
-export const compose = ({ base, createdAt, items, kind, at, warnings = [], writtenBy }: {
-  at: string; base: string; createdAt: number; items: CorteItem[]; kind: Kind; warnings?: string[]; writtenBy: Corte['writtenBy']
+export const compose = ({ base, createdAt, items, kind, at, section, warnings = [], writtenBy }: {
+  at: string; base: string; createdAt: number; items: CorteItem[]; kind: Kind; section?: string; warnings?: string[]
+  writtenBy: Corte['writtenBy']
 }): Corte => {
   const day = at.slice(0, 10)
-  const id = kind === 'alcance' ? `${day}-alcance-${at.slice(11).replace(':', '')}` : `${day}-${kind}`
-  const common = { base, day, id, items, kind }
+  const id =
+    kind === 'alcance' || kind === 'seccion' ? `${day}-${kind}-${at.slice(11).replace(':', '')}` : `${day}-${kind}`
+  const common = { base, day, id, items, kind, section }
   return {
-    at, createdAt, deadline: createdAt + DECIDE_MS, id, items, kind, status: 'draft',
+    at, createdAt, deadline: createdAt + DECIDE_MS, id, items, kind, ...(section ? { section } : {}), status: 'draft',
     texts: {
-      ...(kind === 'sobremesa' ? { instagram: instagramText(items) } : {}),
+      ...(kind === 'sobremesa' || kind === 'seccion' ? { instagram: instagramText(items, section) } : {}),
       threads: socialText({ ...common, limit: 500, source: 'threads' }),
       x: socialText({ ...common, limit: X_LIMIT, source: 'x' }),
     },
@@ -296,6 +358,25 @@ export const settle = (corte: Corte, now: number): Corte =>
 // --- what feeder reads ---------------------------------------------------------------------------------------
 
 export const FEED_DAY_MS = 24 * 60 * MINUTE
+
+// A section goes to Instagram as a carousel (cover, one slide per story, the way to the rest); the sobremesa
+// as its one list card.
+export const carouselSlides = (corte: Corte) => corte.items.length + 2
+export const instagramImages = (corte: Corte, base: string) =>
+  corte.kind === 'seccion'
+    ? Array.from({ length: carouselSlides(corte) }, (_, n) => ({
+        alt: (n === 0
+          ? `${corteName(corte)}: ${corte.items.length} historias`
+          : n <= corte.items.length
+            ? `${corte.items[n - 1].title}. Publicado por ${listNames(corte.items[n - 1].outlets.map((o) => o.name))}`
+            : `Toda la sección ${corte.section} en panfleto.com.mx`
+        ).slice(0, 900),
+        url: `${base}/cortes/${corte.id}/carrusel/${n}.jpg`,
+      }))
+    : [{
+        alt: `${corteName(corte)}: ${corte.items.map((item) => item.title).join('. ')}`.slice(0, 900),
+        url: `${base}/cortes/${corte.id}/instagram.jpg`,
+      }]
 export const feedPosts = (cortes: Corte[], base: string, now: number) =>
   cortes
     .filter((corte) => corte.status === 'approved' && now - corte.createdAt < FEED_DAY_MS)
@@ -304,17 +385,7 @@ export const feedPosts = (cortes: Corte[], base: string, now: number) =>
       channels: {
         threads: { text: corte.texts.threads },
         twitter: { text: corte.texts.x },
-        ...(corte.texts.instagram
-          ? {
-              instagram: {
-                images: [{
-                  alt: `${NAMES[corte.kind]}: ${corte.items.map((item) => item.title).join('. ')}`.slice(0, 900),
-                  url: `${base}/cortes/${corte.id}/instagram.jpg`,
-                }],
-                text: corte.texts.instagram,
-              },
-            }
-          : {}),
+        ...(corte.texts.instagram ? { instagram: { images: instagramImages(corte, base), text: corte.texts.instagram } } : {}),
       },
       // An hour after the decision closes it is old news, whatever was down.
       expires: stamp(corte.deadline + 60 * MINUTE),

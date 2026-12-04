@@ -7,7 +7,7 @@ import { isDue, settle, type Corte } from './plan'
 const TTL_SECONDS = 60 * 60 * 24 * 3650
 const prefix = (environment = process.env.VERCEL_ENV || 'development') => `cortes:v1:${environment}`
 
-export const isCorteId = (id: string) => /^\d{4}-\d{2}-\d{2}-(matutina|sobremesa|cierre|alcance-\d{4})$/.test(id)
+export const isCorteId = (id: string) => /^\d{4}-\d{2}-\d{2}-(matutina|sobremesa|cierre|alcance-\d{4}|seccion-\d{4})$/.test(id)
 
 export const corteStore = (store: EditionStore = getEditionStore()) => {
   const item = (id: string) => `${prefix()}:item:${id}`

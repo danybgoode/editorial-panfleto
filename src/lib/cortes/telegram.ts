@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { getServerSideURL } from '@/utilities/getURL'
 
-import { NAMES, stamp, type Corte } from './plan'
+import { corteName, stamp, type Corte } from './plan'
 
 // The owner's veto. The draft goes to the reports bot (oracle-edge/notify/README.md) with a button to a private page;
 // the key in that link is an HMAC of the corte's id, good for that corte only.
@@ -24,7 +24,7 @@ export const validReviewKey = (id: string, given: unknown, secret = process.env.
 
 export const reviewMessage = (corte: Corte) =>
   [
-    `📰 Panfleto · ${NAMES[corte.kind]} de las ${corte.at.slice(11)}`,
+    `📰 Panfleto · ${corteName(corte)} de las ${corte.at.slice(11)}`,
     corte.items
       .map((item) => `• ${item.title}\n  ${item.outlets.map((o) => o.name).join(', ')}`)
       .join('\n'),
@@ -53,14 +53,14 @@ export const decisionMessage = (corte: Corte, now: number, { auto, wasApproved }
   const page = `${getServerSideURL()}/cortes/${corte.id}`
   if (corte.status !== 'approved') {
     return [
-      `↩️ Panfleto · ${NAMES[corte.kind]} bloqueado, no se publica.\n${corte.items[0].title}`,
+      `↩️ Panfleto · ${corteName(corte)} bloqueado, no se publica.\n${corte.items[0].title}`,
       ...(wasApproved ? ['Si ya está en la cola de Buffer, bórralo allá.'] : []),
     ].join('\n\n')
   }
   const at = stamp(Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`))
   const when = Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`) > now + 10 * 60_000 ? `a las ${at.slice(11)}` : 'en unos 10 minutos'
   return [
-    auto ? `✅ Panfleto · ${NAMES[corte.kind]} sale solo: nadie lo bloqueó` : `✅ Panfleto · ${NAMES[corte.kind]} aprobado`,
+    auto ? `✅ Panfleto · ${corteName(corte)} sale solo: nadie lo bloqueó` : `✅ Panfleto · ${corteName(corte)} aprobado`,
     corte.items.map((item) => `• ${item.title}`).join('\n'),
     `En el sitio ya: ${page}`,
     `Sale en ${networks(corte).join(', ')} ${when}. Te mando los links cuando salga.`,

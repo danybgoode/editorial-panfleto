@@ -3517,3 +3517,15 @@
 .story-rail + .story-rail {
   margin-top: 1.5rem;
 }
+
+/* A section's carousel in the owner's review: the slides side by side, scrolling sideways. */
+.corte-review__carousel {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.corte-review__carousel img {
+  flex: 0 0 min(70%, 18rem);
+  height: auto;
+}
