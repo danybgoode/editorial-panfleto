@@ -805,7 +805,12 @@
 .archive-page,
 .search-page,
 .section-page {
-  padding-block: clamp(2rem, 5vw, 4rem);
+  padding-block: 0 clamp(2rem, 5vw, 4rem);
+}
+
+/* The CMS section page (no edition) still sits in a container with its own top space. */
+.section-page.ep-container {
+  padding-top: clamp(2rem, 5vw, 4rem);
 }
 
 .home-river__list,
@@ -3372,4 +3377,78 @@
   flex: 1;
   background: var(--ep-ink);
   color: var(--ep-paper);
+}
+
+/* --- Page header: edition, section and source pages share it (breadcrumb, title, meta, chips) --- */
+.page-header {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: clamp(0.9rem, 2.4vw, 1.5rem);
+  border-bottom: 2px solid var(--ep-ink);
+}
+
+.page-header__title {
+  font-family: var(--ep-serif);
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.06;
+}
+
+.page-header__meta {
+  color: var(--ep-muted);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.breadcrumb a {
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--ep-accent);
+}
+
+.chip-strip {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-strip a {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--ep-rule);
+  font-family: var(--ep-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chip-strip a:hover {
+  border-color: var(--ep-ink);
+}
+
+.section-page > .page-header {
+  margin-bottom: 0;
+}
+
+.story-rail + .story-rail {
+  margin-top: 1.5rem;
 }

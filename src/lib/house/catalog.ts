@@ -1,5 +1,7 @@
 import { minifluxFetchAs, type MinifluxFeed } from '@/lib/miniflux/client'
 
+import { sectionLabel } from '@/lib/taxonomy'
+
 import { getHouseKey } from './edition'
 
 // The source catalog (Panfleto consolidation P4): every feed the redacción follows in its Miniflux account
@@ -15,7 +17,8 @@ export const groupCatalog = (feeds: MinifluxFeed[]): CatalogCategory[] => {
   const byCategory = new Map<string, CatalogFeed[]>()
   for (const feed of feeds) {
     if (!feed.feed_url || !/^https?:\/\//i.test(feed.feed_url)) continue
-    const category = feed.category?.title?.trim() || 'Otros'
+    // Spanish section names, and "Culture" and "Cultura" are one group (lib/taxonomy).
+    const category = sectionLabel(feed.category?.title?.trim() || 'Otros')
     const list = byCategory.get(category) ?? []
     list.push({ feedUrl: feed.feed_url, id: feed.id, siteUrl: feed.site_url, title: feed.title || feed.feed_url })
     byCategory.set(category, list)

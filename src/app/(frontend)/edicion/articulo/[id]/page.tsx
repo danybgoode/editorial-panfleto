@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React, { cache } from 'react'
 
+import { sectionLabel } from '@/lib/taxonomy'
 import { ReadSignal } from '@/components/Edition/ReadSignal'
 import { loadReaderArticle, ReaderArticle } from '@/components/Edition/ReaderArticle'
 import { getHouseKey, loadHouseEdition } from '@/lib/house/edition'
@@ -44,7 +45,7 @@ export default async function HouseArticlePage({ params }: PageProps) {
       entryId={entryId}
       invite={
         <aside className="edition-invite">
-          <ReadSignal section={data.article.categoryTitle} />
+          <ReadSignal section={sectionLabel(data.article.categoryTitle)} />
           <p>
             Leíste esto en la <strong>Edición Panfleto</strong>, armada con las fuentes que verifica la
             redacción. <Link href="/unete" prefetch={false}>Crea tu cuenta</Link> y tu portada se arma con

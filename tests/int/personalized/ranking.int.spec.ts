@@ -163,10 +163,10 @@ describe('the v1 score and quotas', () => {
     const edition = rank([...noisy, ...tech])
     const frontFeeds = edition.front.map((story) => story.feedTitle)
     expect(frontFeeds.filter((feed) => feed === 'El Economista')).toHaveLength(1)
-    expect(edition.front.filter((story) => story.category === 'Tech')).toHaveLength(3)
+    expect(edition.front.filter((story) => story.category === 'Tecnología')).toHaveLength(3)
     expect(edition.front).toHaveLength(4)
 
-    const news = edition.sections.find((section) => section.category === 'News')
+    const news = edition.sections.find((section) => section.category === 'Noticias')
     expect(news?.stories.filter((story) => story.feedTitle === 'El Economista')).toHaveLength(2)
     const shown = [...edition.front, ...edition.sections.flatMap((section) => section.stories)].map(
       (s) => s.url,

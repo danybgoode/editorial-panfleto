@@ -7,15 +7,17 @@ import React from 'react'
 import { ArticleCard } from '@/components/Editorial/ArticleCard'
 import { InfiniteArticleList } from '@/components/Editorial/InfiniteArticleList'
 import { SectionHeading } from '@/components/Editorial/SectionHeading'
-import { StoryCard } from '@/components/Editorial/StoryCard'
+import { SectionFront } from '@/components/Edition/SectionFront'
+import { loadHouseEdition } from '@/lib/house/edition'
+import type { Edition } from '@/lib/personalized/ranking'
+import { sectionHref, sectionSlug } from '@/lib/taxonomy'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import type { Article } from '@/payload-types'
-import { getSectionHref, siteName, slugify } from '@/utilities/editorial'
+import { getSectionHref, siteName } from '@/utilities/editorial'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
-import Link from 'next/link'
 
 export const revalidate = 600
 
@@ -61,6 +63,35 @@ export async function generateStaticParams() {
   return sections.docs.filter((s) => s.slug?.toLowerCase() !== 'pruebas').map(({ slug }) => ({ slug }))
 }
 
+// A section of today's edition: the reader's own when signed in and they have it, otherwise the house
+// edition's (what every signed-out visitor's Portada shows). Null when neither has the section.
+async function findEditionSection(slug: string, { refresh = true }: { refresh?: boolean } = {}) {
+  const now = Date.now()
+  const cookieValue = (await cookies()).get(SESSION_COOKIE)?.value
+  const match = (edition?: Edition | null) =>
+    edition?.sections.find((section) => sectionSlug(section.category) === slug && section.stories.length > 0)
+
+  if (resolvePersonalizedReader(cookieValue)) {
+    try {
+      const loaded = await loadPersonalizedEdition(cookieValue, { now })
+      if (refresh && loaded?.refresh) after(loaded.refresh)
+      const own = match(loaded?.edition)
+      if (own && loaded) return { base: '/tu-edicion' as const, category: own.category, edition: loaded.edition, now }
+    } catch (error) {
+      console.error('[sections] personalized edition failed', { message: String(error) })
+    }
+  }
+  try {
+    const house = await loadHouseEdition(now)
+    if (refresh && house?.refresh) after(house.refresh)
+    const own = match(house?.edition)
+    if (own && house) return { base: '/edicion' as const, category: own.category, edition: house.edition, now }
+  } catch (error) {
+    console.error('[sections] house edition failed', { message: String(error) })
+  }
+  return null
+}
+
 export default async function SectionPage({ params }: Args) {
   const { slug = '' } = await params
   const decodedSlug = decodeURIComponent(slug).toLowerCase()
@@ -69,93 +100,9 @@ export default async function SectionPage({ params }: Args) {
     notFound()
   }
 
-  const cookieStore = await cookies()
-  const cookieValue = cookieStore.get(SESSION_COOKIE)?.value
-  const reader = resolvePersonalizedReader(cookieValue)
-
-  if (reader) {
-    const now = Date.now()
-    try {
-      const loaded = await loadPersonalizedEdition(cookieValue, { now })
-      if (loaded?.refresh) after(loaded.refresh)
-
-      if (loaded?.edition) {
-        const userSections = loaded.edition.sections
-        const matchedSection = userSections.find(
-          (s) =>
-            slugify(s.category) === decodedSlug ||
-            s.category.toLowerCase() === decodedSlug,
-        )
-
-        const otherSections = userSections.filter((s) => s !== matchedSection)
-
-        if (matchedSection) {
-          const [leadStory, ...riverStories] = matchedSection.stories
-
-          return (
-            <div className="section-page ep-container">
-              <header className="archive-header section-page__header">
-                <Link className="tu-edicion-back-link" href="/tu-edicion">
-                  ← Volver a Tu edición
-                </Link>
-                <SectionHeading eyebrow="Sección de tu edición">
-                  {matchedSection.category}
-                </SectionHeading>
-                <p>
-                  Hecha con tus fuentes: {matchedSection.stories.length} historias de las últimas
-                  24 horas.
-                </p>
-              </header>
-
-              {leadStory ? (
-                <>
-                  <section aria-label="Portada de sección" className="section-front">
-                    <StoryCard now={now} story={leadStory} variant="lead" />
-                    <div className="section-front__stack">
-                      {riverStories.slice(0, 3).map((story) => (
-                        <StoryCard key={story.url} now={now} showSummary story={story} />
-                      ))}
-                    </div>
-                    {otherSections.length > 0 && (
-                      <aside aria-label="Otras secciones" className="news-rail">
-                        <h2>Otras secciones</h2>
-                        <div>
-                          {otherSections.map((sec) => (
-                            <div key={sec.category} className="py-2 border-b border-[var(--ep-rule)]">
-                              <Link
-                                className="font-semibold text-sm hover:underline"
-                                href={`/sections/${slugify(sec.category)}`}
-                              >
-                                {sec.category} ({sec.stories.length})
-                              </Link>
-                            </div>
-                          ))}
-                        </div>
-                      </aside>
-                    )}
-                  </section>
-
-                  {riverStories.length > 3 && (
-                    <div className="archive-list section-river">
-                      {riverStories.slice(3).map((story) => (
-                        <StoryCard key={story.url} now={now} story={story} variant="stream" />
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="empty-state">
-                  <h1>{matchedSection.category}</h1>
-                  <p>Tus fuentes no han publicado nada en esta sección en las últimas 24 horas.</p>
-                </div>
-              )}
-            </div>
-          )
-        }
-      }
-    } catch (e) {
-      console.error('[sections] error loading personalized edition for section:', e)
-    }
+  const found = await findEditionSection(decodedSlug)
+  if (found) {
+    return <SectionFront base={found.base} category={found.category} edition={found.edition} now={found.now} />
   }
 
   const payload = await getPayload({ config: configPromise })
@@ -284,25 +231,18 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
     return { title: `No encontrado | ${siteName}` }
   }
 
-  const cookieStore = await cookies()
-  const cookieValue = cookieStore.get(SESSION_COOKIE)?.value
-  const reader = resolvePersonalizedReader(cookieValue)
-
-  if (reader) {
-    try {
-      const loaded = await loadPersonalizedEdition(cookieValue)
-      const matched = loaded?.edition?.sections?.find(
-        (s) => slugify(s.category) === decodedSlug || s.category.toLowerCase() === decodedSlug,
-      )
-      if (matched) {
-        return {
-          title: `${matched.category} · Tu edición | ${siteName}`,
-          robots: { index: false, follow: false },
+  const found = await findEditionSection(decodedSlug, { refresh: false })
+  if (found) {
+    const title = `${found.category} | ${siteName}`
+    const description = `Lo de hoy en ${found.category}: las historias de las últimas 24 horas, con quién las publicó.`
+    return found.base === '/tu-edicion'
+      ? { robots: { follow: false, index: false }, title: `${found.category} · Tu edición | ${siteName}` }
+      : {
+          alternates: { canonical: sectionHref(found.category) },
+          description,
+          openGraph: { description, title },
+          title,
         }
-      }
-    } catch {
-      // fallback to payload
-    }
   }
 
   const payload = await getPayload({ config: configPromise })

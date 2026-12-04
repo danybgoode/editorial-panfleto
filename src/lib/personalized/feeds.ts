@@ -3,6 +3,7 @@ import { dayKeyOf, dayLabel, EDITION_TIME_ZONE, startOfDay } from './days'
 import { toSlimEntry } from './edition'
 import { decodeEntities } from './ranking'
 import type { ReaderEntry } from './reader'
+import { sectionLabel } from '@/lib/taxonomy'
 
 // The reader's own feeds, read AS the reader: the Fuentes index, one source's page, and the days before the
 // edition. Each call asks panfleto for exactly the page it shows, never the whole archive.
@@ -40,7 +41,7 @@ export type ListedEntry = {
 type EntriesResponse = { entries?: (ReaderEntry & { status?: string })[]; total?: number }
 
 const toFeed = (feed: MinifluxFeed): ReaderFeed => ({
-  category: feed.category?.title || 'Sin categoría',
+  category: sectionLabel(feed.category?.title || 'Otros'),
   id: feed.id,
   siteUrl: feed.site_url || feed.feed_url || '',
   title: feed.title,
@@ -49,7 +50,7 @@ const toFeed = (feed: MinifluxFeed): ReaderFeed => ({
 const toListed = (entry: ReaderEntry & { status?: string }): ListedEntry => {
   const slim = toSlimEntry(entry)
   return {
-    category: slim.categoryTitle,
+    category: sectionLabel(slim.categoryTitle),
     excerpt: slim.excerpt,
     feedId: slim.feedId,
     feedTitle: slim.feedTitle,
