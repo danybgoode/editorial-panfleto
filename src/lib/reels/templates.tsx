@@ -10,6 +10,9 @@ import { clamp, footer, headlineSize, layer, SAFE, TOKENS } from './layers'
 export type Background = { colors: string[]; grain: number; speed: number }
 export type Layer = {
   png: Buffer
+  // Where the trimmed layer sits in the frame (render.ts trims the transparent margin off every layer).
+  left?: number
+  top?: number
   // Seconds. A layer without `end` stays to the last frame.
   start: number
   end?: number
