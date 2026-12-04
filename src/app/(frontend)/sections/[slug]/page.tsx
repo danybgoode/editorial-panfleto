@@ -10,6 +10,7 @@ import { SectionHeading } from '@/components/Editorial/SectionHeading'
 import { SectionFront } from '@/components/Edition/SectionFront'
 import { loadHouseEdition } from '@/lib/house/edition'
 import type { Edition } from '@/lib/personalized/ranking'
+import { loadReads } from '@/lib/reads'
 import { sectionHref, sectionSlug } from '@/lib/taxonomy'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
@@ -102,7 +103,8 @@ export default async function SectionPage({ params }: Args) {
 
   const found = await findEditionSection(decodedSlug)
   if (found) {
-    return <SectionFront base={found.base} category={found.category} edition={found.edition} now={found.now} />
+    const reads = await loadReads(found.now)
+    return <SectionFront base={found.base} category={found.category} edition={found.edition} now={found.now} reads={reads} />
   }
 
   const payload = await getPayload({ config: configPromise })

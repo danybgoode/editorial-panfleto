@@ -3,11 +3,12 @@ import React from 'react'
 
 import { type EditionBase, StoryCard } from '@/components/Editorial/StoryCard'
 import type { Edition } from '@/lib/personalized/ranking'
+import { mostRead } from '@/lib/reads'
 import { sameSection, sectionHref } from '@/lib/taxonomy'
 import { cn } from '@/utilities/ui'
 
 import { EditionSection, layoutFor } from './EditionFront'
-import { agreementTitle, conversationTitle, RailList } from './Rails'
+import { agreementTitle, conversationTitle, RailList, readTitle } from './Rails'
 
 const SIDE_STORIES = 2
 const RAIL_STORIES = 5
@@ -20,11 +21,13 @@ export function SectionFront({
   category,
   edition,
   now,
+  reads,
 }: {
   base: EditionBase
   category: string
   edition: Edition
   now: number
+  reads?: Map<string, number>
 }) {
   const section = edition.sections.find((s) => sameSection(s.category, category))
   if (!section) return null
@@ -38,9 +41,10 @@ export function SectionFront({
   const conversation = inSection(edition.discussed)
     .filter((story) => story.url !== lead?.url)
     .slice(0, RAIL_STORIES)
+  const read = reads ? mostRead(edition, reads, { where: (story) => sameSection(story.category, label) }) : []
   const others = edition.sections.filter((s) => s !== section)
   const home = base === '/edicion' ? { href: '/', label: 'Portada' } : { href: '/tu-edicion', label: 'Tu edición' }
-  const hasRail = agreement.length > 0 || conversation.length > 0
+  const hasRail = agreement.length > 0 || conversation.length > 0 || read.length > 0
 
   return (
     <div className="section-page">
@@ -84,6 +88,7 @@ export function SectionFront({
             )}
             {hasRail && (
               <aside aria-label={`Señales de ${label}`} className="edition-top__rail">
+                <RailList base={base} kind="read" stories={read} title={readTitle(label)} />
                 <RailList base={base} kind="agreement" stories={agreement} title={agreementTitle(base, label)} />
                 <RailList base={base} kind="conversation" stories={conversation} title={conversationTitle(label)} />
               </aside>

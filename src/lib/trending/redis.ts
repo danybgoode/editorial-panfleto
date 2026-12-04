@@ -34,7 +34,7 @@ export const getRecentViewsKeys = (days: number, now = new Date()) =>
     return getViewsKeyForDate(date)
   })
 
-const redisPipeline = async <T>(commands: RedisCommandArg[][]): Promise<Array<RedisResult<T>>> => {
+export const redisPipeline = async <T>(commands: RedisCommandArg[][]): Promise<Array<RedisResult<T>>> => {
   const config = getRedisConfig()
 
   if (!config) {

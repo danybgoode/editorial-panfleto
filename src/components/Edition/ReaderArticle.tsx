@@ -14,6 +14,7 @@ import { hostOf } from '@/lib/personalized/aggregator'
 import type { Edition, EditionStory } from '@/lib/personalized/ranking'
 import { fetchReaderArticle } from '@/lib/personalized/reader'
 import { formatEditorialDateTime } from '@/utilities/editorial'
+import { ReadBeacon } from './ReadBeacon'
 
 // The in-site reader view of one Miniflux entry: cleaned full text, the paywall rail, the discussion. Shared
 // by the reader's own edition (/tu-edicion/articulo, read with their key) and the house edition
@@ -87,6 +88,7 @@ export function ReaderArticle({
 
   return (
     <article className="article-page">
+      <ReadBeacon url={article.url} />
       <header className="article-header ep-container">
         <Link className="tu-edicion-back-link" href={back.href}>
           ← Volver a {back.label}
