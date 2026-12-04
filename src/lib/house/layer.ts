@@ -9,10 +9,9 @@ import { normalizeFeedUrl } from './suggestions'
 //
 // The cookie (HOUSE_LAYER_COOKIE) holds the reader's explicit choice; no cookie means "auto".
 
-export type HouseLayerMode = 'auto' | 'off' | 'on'
+import { type HouseLayerMode } from './layer-mode'
 
-export const parseHouseLayer = (value?: null | string): HouseLayerMode =>
-  value === '0' ? 'off' : value === '1' ? 'on' : 'auto'
+export { parseHouseLayer, type HouseLayerMode } from './layer-mode'
 
 // In auto mode, a reader following at least this share of the house sources doesn't get the band.
 export const AUTO_HIDE_OVERLAP = 0.8

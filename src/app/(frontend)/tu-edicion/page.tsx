@@ -15,7 +15,7 @@ import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personaliz
 import { loadHouseCatalog, type CatalogCategory } from '@/lib/house/catalog'
 import { catalogOverlap, houseBandStories, parseHouseLayer } from '@/lib/house/layer'
 import { MinifluxRequestError, minifluxFetchAs, type MinifluxFeed } from '@/lib/miniflux/client'
-import { HOUSE_LAYER_COOKIE, loadHouseEdition, readerDisplayName } from '@/lib/house/edition'
+import { HOUSE_LAYER_COOKIE, loadHouseEdition } from '@/lib/house/edition'
 import { loadSuggestion } from '@/lib/house/suggestions'
 import { getEditionStore } from '@/lib/personalized/store'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
@@ -104,14 +104,13 @@ async function loadCatalog() {
 }
 
 // Both editions read the same clock, outside render.
-async function loadPageWithHouse(cookieValue: string | undefined, reader: { key: string; userId: number; username: string }) {
+async function loadPageWithHouse(cookieValue: string | undefined, reader: { key: string; userId: number }) {
   const now = Date.now()
   const catalog = await loadCatalog()
   return Promise.all([
     loadPage(cookieValue),
     loadHouse(now),
     loadNewSources(reader, catalog),
-    readerDisplayName(reader),
     loadOverlap(reader, catalog),
   ])
 }
@@ -128,7 +127,7 @@ export default async function PersonalizedEditionPage({
 
   const { bienvenida, fuentes } = await searchParams
   const houseMode = parseHouseLayer(cookieStore.get(HOUSE_LAYER_COOKIE)?.value)
-  const [{ failure, loaded, now }, house, suggestion, displayName, overlap] = await loadPageWithHouse(cookieValue, reader)
+  const [{ failure, loaded, now }, house, suggestion, overlap] = await loadPageWithHouse(cookieValue, reader)
   if (failure === 'rejected') redirect('/tu-edicion/salir')
 
   const edition = loaded?.edition
@@ -150,15 +149,6 @@ export default async function PersonalizedEditionPage({
             <RefreshEditionButton />
           </div>
         )}
-        <form action="/salir" method="post">
-          <p>
-            Conectado como <strong>{displayName}</strong> ·{' '}
-            <Link href="/conectar">Conecta tu asistente</Link> ·{' '}
-            <button className="underline" type="submit">
-              Salir
-            </button>
-          </p>
-        </form>
       </section>
 
       {fuentes && (

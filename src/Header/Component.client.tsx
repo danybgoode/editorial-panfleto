@@ -1,5 +1,6 @@
 'use client'
 import { useHeaderTheme } from '@/providers/HeaderTheme'
+import { Menu, SearchIcon, User, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useRef, useState } from 'react'
@@ -7,7 +8,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { Header, Section } from '@/payload-types'
 import { siteName } from '@/utilities/editorial'
 
-import { HeaderNav } from './Nav'
+import { AccountPanel, MenuPanel } from './Nav/Panels'
+import { SectionStrip } from './Nav/SectionStrip'
+import { LINKS, readCookie, SIGNED_IN_HINT } from './Nav/links'
 
 interface HeaderClientProps {
   data: Header
@@ -17,6 +20,10 @@ interface HeaderClientProps {
   showEditionLink: boolean
 }
 
+type Panel = 'account' | 'menu' | null
+
+// One row for identity and tools (menu · wordmark · search, account), one scrollable strip for where to read.
+// Everything about the account lives in one panel; the full index in the other. Only one is open at a time.
 export const HeaderClient: React.FC<HeaderClientProps> = ({
   data,
   dateLabel,
@@ -27,13 +34,18 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
   const [compact, setCompact] = useState(false)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [signedIn, setSignedIn] = useState(false)
   const compactRef = useRef(false)
   const frameRef = useRef<number | null>(null)
+  const headerRef = useRef<HTMLElement>(null)
   const { headerTheme, setHeaderTheme } = useHeaderTheme()
   const pathname = usePathname()
 
   useEffect(() => {
     setHeaderTheme(null)
+    setPanel(null)
+    setSignedIn(readCookie(SIGNED_IN_HINT) === '1')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
@@ -42,14 +54,29 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headerTheme])
 
+  // A panel closes on Escape or a click anywhere outside the header.
+  useEffect(() => {
+    if (!panel) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPanel(null)
+    }
+    const onClick = (event: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) setPanel(null)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onClick)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onClick)
+    }
+  }, [panel])
+
   useEffect(() => {
     const compactAt = 112
     const expandAt = 56
 
     const updateCompact = () => {
-      const shouldCompact = compactRef.current
-        ? window.scrollY > expandAt
-        : window.scrollY > compactAt
+      const shouldCompact = compactRef.current ? window.scrollY > expandAt : window.scrollY > compactAt
 
       if (shouldCompact !== compactRef.current) {
         compactRef.current = shouldCompact
@@ -78,21 +105,68 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     }
   }, [])
 
+  const toggle = (which: Exclude<Panel, null>) => setPanel((open) => (open === which ? null : which))
+  const accounts = showEditionLink
+
   return (
     <header
       className={compact ? 'site-header is-compact' : 'site-header'}
+      ref={headerRef}
       {...(theme ? { 'data-theme': theme } : {})}
     >
-      <div className="site-header__utility ep-container">
-        <span>Edición digital</span>
-        <time dateTime={dateTime}>{dateLabel}</time>
-      </div>
-      <div className="site-header__masthead ep-container">
-        <Link className="site-wordmark" href="/">
+      <div className="masthead ep-container">
+        <div className="masthead__start">
+          <button
+            aria-controls="site-menu"
+            aria-expanded={panel === 'menu'}
+            aria-label={panel === 'menu' ? 'Cerrar menú' : 'Abrir menú'}
+            className="icon-button"
+            onClick={() => toggle('menu')}
+            type="button"
+          >
+            {panel === 'menu' ? <X aria-hidden size={20} /> : <Menu aria-hidden size={20} />}
+          </button>
+          <time className="masthead__date" dateTime={dateTime}>
+            {dateLabel}
+          </time>
+        </div>
+        <Link className="site-wordmark" href={LINKS.portada}>
           {siteName}
         </Link>
+        <div className="masthead__end">
+          <Link aria-label="Buscar" className="icon-button" href={LINKS.search}>
+            <SearchIcon aria-hidden size={20} />
+          </Link>
+          {accounts &&
+            (signedIn ? (
+              <button
+                aria-controls="site-account"
+                aria-expanded={panel === 'account'}
+                aria-label={panel === 'account' ? 'Cerrar tu cuenta' : 'Tu cuenta'}
+                className="icon-button icon-button--filled"
+                onClick={() => toggle('account')}
+                type="button"
+              >
+                {panel === 'account' ? <X aria-hidden size={18} /> : <User aria-hidden size={18} />}
+              </button>
+            ) : (
+              <a className="button button--small" href={LINKS.signIn}>
+                Entrar
+              </a>
+            ))}
+        </div>
       </div>
-      <HeaderNav data={data} sections={sections} showEditionLink={showEditionLink} />
+      <SectionStrip pathname={pathname} sections={sections} signedIn={signedIn} />
+      {panel === 'menu' && (
+        <MenuPanel
+          accounts={accounts}
+          extraLinks={data?.navItems || []}
+          onNavigate={() => setPanel(null)}
+          sections={sections}
+          signedIn={signedIn}
+        />
+      )}
+      {panel === 'account' && signedIn && <AccountPanel onNavigate={() => setPanel(null)} pathname={pathname} />}
     </header>
   )
 }

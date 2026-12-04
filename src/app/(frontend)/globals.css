@@ -287,196 +287,244 @@
   border-bottom: 1px solid var(--ep-rule);
   backdrop-filter: blur(14px);
   transform: translateZ(0);
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease;
-  will-change: box-shadow;
-}
-
-.site-header__utility {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 0.35rem;
-  border-bottom: 1px solid var(--ep-rule);
-  color: var(--ep-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0;
-  line-height: 1.1;
-  text-transform: uppercase;
-  transition:
-    opacity 140ms ease,
-    visibility 140ms ease;
-}
-
-.site-header__masthead {
-  display: flex;
-  justify-content: center;
-  padding-block: clamp(0.55rem, 1.5vw, 1rem);
-  transition: padding 140ms ease;
-}
-
-.site-wordmark,
-.site-footer__wordmark {
-  font-family: var(--ep-serif);
-  color: var(--ep-ink);
-  font-size: clamp(2.1rem, 7vw, 5rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: 0;
-  text-align: center;
-  transition: font-size 140ms ease;
-}
-
-.site-nav-wrap {
-  border-top: 1px solid var(--ep-ink);
-}
-
-.site-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2.35rem;
-  gap: 0.75rem;
-}
-
-.site-nav__links {
-  display: none;
-  align-items: center;
-  gap: 1.25rem;
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
-.site-nav a,
-.mobile-nav a {
-  color: var(--ep-ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.site-nav__tools {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  margin-left: auto;
-}
-
-.site-nav__edition {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  margin-right: 0.35rem;
-  padding-inline: 0.55rem;
-  border: 1px solid var(--ep-ink);
-  white-space: nowrap;
-}
-
-/* Entrar / Salir: a quiet text link beside the boxed edition link */
-.site-nav__account {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  margin-right: 0.35rem;
-  padding-inline: 0.35rem;
-  white-space: nowrap;
-}
-
-.site-nav__account button {
-  font: inherit;
-  text-transform: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
-}
-
-/* "Fuentes" meta link — separated from section links by a rule */
-.site-nav__sources {
-  margin-left: 0.5rem;
-  padding-left: 1rem;
-  border-left: 1px solid var(--ep-rule);
-  opacity: 0.7;
-  transition: opacity 0.15s ease;
-}
-
-.site-nav__sources:hover {
-  opacity: 1;
-}
-
-.site-header.is-compact .site-nav__edition {
-  min-height: 2rem;
-}
-
-.site-nav__search,
-.site-nav__menu,
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.2rem;
-  min-height: 2.2rem;
-  border: 0;
-  background: transparent;
-  color: var(--ep-ink);
-}
-
-.site-nav__menu {
-  border-left: 1px solid var(--ep-rule);
-  padding-left: 0.75rem;
-}
-
-.theme-toggle {
-  cursor: pointer;
+  transition: box-shadow 180ms ease;
 }
 
 .site-header.is-compact {
   box-shadow: 0 8px 22px color-mix(in srgb, var(--ep-ink) 9%, transparent);
 }
 
-.site-header.is-compact .site-header__utility {
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  padding-block: 0;
-  border-bottom-color: transparent;
-  visibility: hidden;
+/* Row one: menu (and the date, wide screens) · wordmark · search and account. The side cells share the
+   leftover width equally so the wordmark stays centred whatever sits beside it. */
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: clamp(0.45rem, 1.4vw, 0.9rem);
+  border-bottom: 1px solid var(--ep-ink);
+  transition: padding 140ms ease;
 }
 
-.site-header.is-compact .site-header__masthead {
-  padding-block: 0.32rem;
+.masthead__start,
+.masthead__end {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.masthead__end {
+  justify-content: flex-end;
+}
+
+.masthead__date {
+  display: none;
+  overflow: hidden;
+  color: var(--ep-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.site-wordmark,
+.site-footer__wordmark {
+  font-family: var(--ep-serif);
+  color: var(--ep-ink);
+  font-size: clamp(1.75rem, 6vw, 4.25rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  transition: font-size 140ms ease;
+}
+
+.site-header.is-compact .masthead {
+  padding-block: 0.3rem;
 }
 
 .site-header.is-compact .site-wordmark {
-  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
 }
 
-.site-header.is-compact .site-nav {
-  min-height: 2rem;
+/* A square, fixed-size tap target. Never takes its size from anything else. */
+.icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ep-ink);
+  cursor: pointer;
 }
 
-.site-header.is-compact .site-nav__search,
-.site-header.is-compact .site-nav__menu,
-.site-header.is-compact .theme-toggle {
-  min-width: 2rem;
-  min-height: 2rem;
+.icon-button:hover {
+  border-color: var(--ep-rule);
 }
 
-.mobile-nav {
-  display: none;
-  border-top: 1px solid var(--ep-rule);
+.icon-button--filled {
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--ep-ink);
   background: var(--ep-paper);
+  color: var(--ep-ink);
+  font-family: var(--ep-sans);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.mobile-nav.is-open {
-  display: block;
+.button--small {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
 }
 
-.mobile-nav > div {
+.button--primary {
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+}
+
+/* Row two: where to read. Scrolls sideways on a phone and never wraps. */
+.section-strip__inner {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.section-strip__inner::-webkit-scrollbar {
+  display: none;
+}
+
+.section-strip__item {
+  flex: 0 0 auto;
+  padding-block: 0.65rem 0.55rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ep-ink);
+  font-family: var(--ep-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.section-strip__item:hover,
+.section-strip__item.is-active {
+  color: var(--ep-accent);
+}
+
+.section-strip__item.is-active {
+  border-bottom-color: var(--ep-accent);
+}
+
+.section-strip__rule {
+  flex: 0 0 1px;
+  align-self: stretch;
+  margin-block: 0.55rem;
+  background: var(--ep-rule);
+}
+
+.site-header.is-compact .section-strip__item {
+  padding-block: 0.5rem 0.45rem;
+}
+
+/* Panels: the menu (full index) and the account. They drop under the header, full width on a phone. */
+.panel {
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  border-top: 1px solid var(--ep-rule);
+  background: var(--ep-paper-muted);
+}
+
+.panel__inner {
   display: grid;
-  gap: 1rem;
-  padding-block: 1rem 1.25rem;
+  padding-block: 0.75rem 1.25rem;
+}
+
+.panel__columns {
+  gap: 1.25rem;
+}
+
+.panel__group {
+  display: grid;
+  align-content: start;
+}
+
+.panel__heading {
+  margin: 0 0 0.25rem;
+  color: var(--ep-muted);
+  font-family: var(--ep-sans);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.panel__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--ep-rule);
+  background: transparent;
+  color: var(--ep-ink);
+  font: inherit;
+  font-family: var(--ep-sans);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel__item:hover {
+  color: var(--ep-accent);
+}
+
+.panel__note {
+  color: var(--ep-muted);
+  font-size: 0.78rem;
+}
+
+.panel--account .panel__inner {
+  max-width: 26rem;
+  margin-right: max(1rem, calc((100% - var(--ep-max)) / 2));
+  margin-left: auto;
+}
+
+@media (width >= 48rem) {
+  .masthead__date {
+    display: block;
+  }
+
+  .panel__columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .section-strip__inner {
+    justify-content: center;
+  }
 }
 
 .front-context {
@@ -1493,6 +1541,54 @@
   color: var(--ep-ink);
 }
 
+/* Two columns of links on a phone; brand and columns stack on top of each other. */
+@media (width < 48rem) {
+  .site-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+.site-footer__brand {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.site-footer__brand p {
+  max-width: 22rem;
+  color: var(--ep-muted);
+}
+
+.site-footer__note {
+  color: var(--ep-muted);
+  font-size: 0.78rem;
+}
+
+.site-footer__theme {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.site-footer__theme button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ep-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-footer__theme button[aria-pressed='true'] {
+  color: var(--ep-ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .site-footer__bottom {
   display: flex;
   justify-content: space-between;
@@ -1524,14 +1620,6 @@
 }
 
 @media (width >= 48rem) {
-  .site-nav__links {
-    display: flex;
-  }
-
-  .site-nav__menu {
-    display: none;
-  }
-
   .lead-package {
     grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.75fr);
     align-items: start;
@@ -1608,7 +1696,7 @@
   }
 
   .site-footer__grid {
-    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(10rem, 14rem));
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2838,29 +2926,6 @@
 }
 
 /* ── Portada | Lector (Panfleto consolidation P3) ─────────────────────────────────────────────────── */
-.mode-switch {
-  display: inline-flex;
-  margin-right: 0.5rem;
-  border: 1px solid var(--ep-ink);
-  white-space: nowrap;
-}
-
-.mode-switch a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  padding-inline: 0.6rem;
-  color: var(--ep-muted);
-}
-
-.mode-switch a.is-active {
-  background: var(--ep-ink);
-  color: var(--ep-paper);
-}
-
-.site-header.is-compact .mode-switch a {
-  min-height: 2rem;
-}
 
 .lector-context h1 {
   font-family: var(--ep-serif);
