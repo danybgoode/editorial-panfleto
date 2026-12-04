@@ -4,7 +4,8 @@ import { titleTokens, type Edition, type EditionStory } from '@/lib/personalized
 // what goes in one and how it reads on each network. Pure: no clock, no network, so the specs cover it.
 //
 // House rules (the owner's, 3 Dec 2026): name the outlet, always. One outlet is a story, three is an Alcance.
-// None of the words in BANNED. Nothing goes out without a person's yes.
+// None of the words in BANNED. Changed 4 Dec 2026: a corte goes out unless a person
+// blocks it in time; a yes only sends it sooner.
 
 export type Kind = 'alcance' | 'cierre' | 'matutina' | 'sobremesa'
 export type Outlet = { feedId: number; name: string }
@@ -19,7 +20,7 @@ export type Corte = {
   // Local Mexico City times, the form feeder reads: "2026-12-09 15:10".
   at: string
   createdAt: number
-  // The yes must arrive before this; after it the corte stays home.
+  // A block must arrive before this; after it a draft goes out on its own (settle).
   deadline: number
   decidedAt?: number
   id: string
@@ -46,7 +47,8 @@ export const SLOTS: Array<{ at: string; items: number; kind: Exclude<Kind, 'alca
 const MINUTE = 60_000
 // feeder knocks every ten minutes, so a draft is in the owner's hand 15 to 25 minutes before its hour.
 export const LEAD_MS = 25 * MINUTE
-export const DECIDE_MS = 20 * MINUTE
+// Just under two of feeder's visits, so the visit that closes the window is the one that takes it.
+export const DECIDE_MS = 18 * MINUTE
 export const ALCANCE_MAX_PER_DAY = 4
 export const ALCANCE_MIN_OUTLETS = 3
 const ALCANCE_FROM = '07:30'
@@ -285,6 +287,11 @@ export const applyEdits = (corte: Corte, base: string, edits: { texts: Partial<C
     texts: { ...(corte.texts.instagram ? { instagram: pick('instagram') } : {}), threads: pick('threads') || fresh.threads, x: pick('x') || fresh.x },
   }
 }
+
+// Silence is a yes: a draft nobody blocked before its deadline is approved, as of the deadline.
+export const isDue = (corte: Corte, now: number) => corte.status === 'draft' && now > corte.deadline
+export const settle = (corte: Corte, now: number): Corte =>
+  isDue(corte, now) ? { ...corte, decidedAt: corte.deadline, status: 'approved' } : corte
 
 // --- what feeder reads ---------------------------------------------------------------------------------------
 

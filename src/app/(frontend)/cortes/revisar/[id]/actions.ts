@@ -18,10 +18,11 @@ export async function decide(form: FormData) {
   const now = Date.now()
 
   if (form.get('que') !== 'publicar') {
-    // Also the way back after a yes: the page and the feed drop it. What Buffer already took is deleted there.
+    // The block, and also the way back after a yes: the page and the feed drop it. What Buffer already took is
+    // deleted there, by hand.
     const rejected = { ...corte, decidedAt: now, status: 'rejected' as const }
     await store.put(rejected)
-    await tellDecision(rejected)
+    await tellDecision(rejected, { wasApproved: corte.status === 'approved' })
     redirect(back('no'))
   }
   if (corte.status !== 'draft') redirect(back('ya'))
