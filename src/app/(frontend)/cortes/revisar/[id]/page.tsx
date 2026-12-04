@@ -8,15 +8,15 @@ import { validReviewKey } from '@/lib/cortes/telegram'
 
 import { decide } from './actions'
 
-// Where the owner says yes. Reached only from the Telegram button; the key is good for this one corte.
+// Where the owner blocks a corte (or sends it sooner, edited or not). Reached only from the Telegram button; the key is good for this one corte.
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { referrer: 'no-referrer', robots: { follow: false, index: false }, title: 'Revisar' }
 
 const NOTES: Record<string, string> = {
   largo: 'No cabe: X acepta 280 caracteres y Threads 500. Tus cambios no se guardaron.',
-  no: 'Se queda en casa.',
+  no: 'Bloqueado: se queda en casa.',
   si: 'Publicado en el sitio. Sale en redes a su hora, o en unos 10 minutos si ya pasó.',
-  tarde: 'Se pasó la hora de este corte.',
+  tarde: 'Ya no se puede editar: sale solo en unos minutos. Aún puedes bloquearlo.',
   ya: 'Este corte ya estaba decidido.',
 }
 
@@ -34,14 +34,14 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const loaded = await load(id)
   if (!loaded) notFound()
   const { corte, open } = loaded
-  const state = { approved: 'Publicado.', draft: open ? '' : NOTES.tarde, rejected: 'No se publicó.' }[corte.status]
+  const state = { approved: 'Publicado.', draft: open ? '' : NOTES.tarde, rejected: 'Bloqueado: no se publicó.' }[corte.status]
 
   return (
     <div className="ep-container corte corte-review">
       <header className="front-context">
         <p>{corte.at}</p>
         <h1>{NAMES[corte.kind]}</h1>
-        <p>{(nota && NOTES[nota]) || state || `Tienes hasta las ${stamp(corte.deadline).slice(11)}.`}</p>
+        <p>{(nota && NOTES[nota]) || state || `Sale solo si no lo bloqueas antes de las ${stamp(corte.deadline).slice(11)}. Si editas algo, pulsa Publicar ya o tus cambios no se guardan.`}</p>
       </header>
       {corte.warnings.map((warning) => (
         <p className="corte-review__warning" key={warning}>
@@ -65,10 +65,10 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
         {open && (
           <div className="corte-review__buttons">
             <button name="que" type="submit" value="publicar">
-              Publicar
+              Publicar ya
             </button>
             <button name="que" type="submit" value="no">
-              No publicar
+              Bloquear
             </button>
           </div>
         )}
@@ -94,10 +94,10 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
             </>
           )}
         </details>
-        {corte.status === 'approved' && (
+        {!open && corte.status !== 'rejected' && (
           <div className="corte-review__buttons">
             <button name="que" type="submit" value="no">
-              Retirarlo del sitio
+              {corte.status === 'approved' ? 'Retirarlo del sitio' : 'Bloquear'}
             </button>
           </div>
         )}

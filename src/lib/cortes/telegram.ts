@@ -4,7 +4,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 
 import { NAMES, stamp, type Corte } from './plan'
 
-// The owner's yes. The draft goes to the reports bot (oracle-edge/notify/README.md) with a button to a private page;
+// The owner's veto. The draft goes to the reports bot (oracle-edge/notify/README.md) with a button to a private page;
 // the key in that link is an HMAC of the corte's id, good for that corte only.
 const credentials = () => {
   const token = process.env.TELEGRAM_REPORTS_BOT_TOKEN?.trim()
@@ -29,7 +29,7 @@ export const reviewMessage = (corte: Corte) =>
       .map((item) => `• ${item.title}\n  ${item.outlets.map((o) => o.name).join(', ')}`)
       .join('\n'),
     ...(corte.warnings.length ? [`⚠️ ${corte.warnings.join('\n⚠️ ')}`] : []),
-    `Sin tu sí antes de las ${stamp(corte.deadline).slice(11)}, se queda en casa.`,
+    `Sale solo si no lo bloqueas antes de las ${stamp(corte.deadline).slice(11)}.`,
   ].join('\n\n').slice(0, 4000)
 
 const send = async (body: Record<string, unknown>) => {
@@ -45,23 +45,30 @@ const send = async (body: Record<string, unknown>) => {
 
 const networks = (corte: Corte) => ['X', 'Threads', ...(corte.texts.instagram ? ['Instagram'] : [])]
 
-// Said back once the owner decides, so the chat reads as a record. The links to the posts follow from feeder once
-// Buffer publishes them.
-export const decisionMessage = (corte: Corte, now: number) => {
+type Said = { auto?: boolean; wasApproved?: boolean }
+
+// Said back once it is decided, by the owner or by the clock, so the chat reads as a record. The links to the posts
+// follow from feeder once Buffer publishes them. feeder never takes back what Buffer already has.
+export const decisionMessage = (corte: Corte, now: number, { auto, wasApproved }: Said = {}) => {
   const page = `${getServerSideURL()}/cortes/${corte.id}`
-  if (corte.status !== 'approved') return `↩️ Panfleto · ${NAMES[corte.kind]} no se publica.\n${corte.items[0].title}`
+  if (corte.status !== 'approved') {
+    return [
+      `↩️ Panfleto · ${NAMES[corte.kind]} bloqueado, no se publica.\n${corte.items[0].title}`,
+      ...(wasApproved ? ['Si ya está en la cola de Buffer, bórralo allá.'] : []),
+    ].join('\n\n')
+  }
   const at = stamp(Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`))
   const when = Date.parse(`${corte.at.replace(' ', 'T')}:00-06:00`) > now + 10 * 60_000 ? `a las ${at.slice(11)}` : 'en unos 10 minutos'
   return [
-    `✅ Panfleto · ${NAMES[corte.kind]} aprobado`,
+    auto ? `✅ Panfleto · ${NAMES[corte.kind]} sale solo: nadie lo bloqueó` : `✅ Panfleto · ${NAMES[corte.kind]} aprobado`,
     corte.items.map((item) => `• ${item.title}`).join('\n'),
     `En el sitio ya: ${page}`,
     `Sale en ${networks(corte).join(', ')} ${when}. Te mando los links cuando salga.`,
   ].join('\n\n')
 }
 
-export const tellDecision = async (corte: Corte) => {
-  const response = await send({ text: decisionMessage(corte, Date.now()) })
+export const tellDecision = async (corte: Corte, said: Said = {}) => {
+  const response = await send({ text: decisionMessage(corte, Date.now(), said) })
   if (response && !response.ok) console.error('[cortes] telegram did not take the confirmation', { id: corte.id })
 }
 
@@ -73,7 +80,7 @@ export const askForYes = async (corte: Corte) => {
       chat_id: to.chat,
       disable_web_page_preview: true,
       reply_markup: {
-        inline_keyboard: [[{ text: 'Revisar y publicar', url: `${getServerSideURL()}/cortes/revisar/${corte.id}?llave=${reviewKey(corte.id)}` }]],
+        inline_keyboard: [[{ text: 'Revisar o bloquear', url: `${getServerSideURL()}/cortes/revisar/${corte.id}?llave=${reviewKey(corte.id)}` }]],
       },
       text: reviewMessage(corte),
     }),

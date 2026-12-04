@@ -1,9 +1,9 @@
 import { getEditionStore, type EditionStore } from '@/lib/personalized/store'
 
-import type { Corte } from './plan'
+import { isDue, settle, type Corte } from './plan'
 
 // Cortes live in the site's Upstash database: one key each, plus one list of ids, newest last. Written only by the
-// tick (which holds the lock) and by the owner's decision, so the list never races.
+// tick (which holds the lock), by the owner's decision and by settle, which only turns a lapsed draft into a yes.
 const TTL_SECONDS = 60 * 60 * 24 * 3650
 const prefix = (environment = process.env.VERCEL_ENV || 'development') => `cortes:v1:${environment}`
 
@@ -34,6 +34,22 @@ export const corteStore = (store: EditionStore = getEditionStore()) => {
     recent: async (count: number): Promise<Corte[]> => {
       const latest = (await ids()).slice(-count).reverse()
       return (await Promise.all(latest.map(get))).filter((corte): corte is Corte => corte !== null)
+    },
+    // Drafts nobody blocked in time become approved. Read again first, so a block that just landed wins.
+    settle: async (cortes: Corte[], now: number) => {
+      const settled: Corte[] = []
+      const out = await Promise.all(
+        cortes.map(async (corte) => {
+          if (!isDue(corte, now)) return corte
+          const fresh = await get(corte.id)
+          if (!fresh || !isDue(fresh, now)) return fresh || corte
+          const approved = settle(fresh, now)
+          await put(approved)
+          settled.push(approved)
+          return approved
+        }),
+      )
+      return { cortes: out, settled }
     },
     setFlag: (name: string, seconds = TTL_SECONDS) => store.set(`${prefix()}:flag:${name}`, '1', seconds),
   }

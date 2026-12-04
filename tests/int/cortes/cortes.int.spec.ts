@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  applyEdits, candidates, compose, dueSlot, feedPosts, hasBannedWord, listNames, looksSpanish, pickAlcance, pickHeadlines,
+  applyEdits, candidates, compose, dueSlot, feedPosts, settle, hasBannedWord, listNames, looksSpanish, pickAlcance, pickHeadlines,
   strayNumbers, stamp, xLength, type CorteItem,
 } from '@/lib/cortes/plan'
 import { corteStore, isCorteId } from '@/lib/cortes/store'
@@ -165,10 +165,31 @@ describe('who lets it out', () => {
     const corte = compose({ at: '2026-12-03 15:10', base: BASE, createdAt: NOW, items: five, kind: 'sobremesa', writtenBy: 'headlines' })
     expect(feedPosts([corte, { ...corte, status: 'rejected' }], BASE, NOW)).toEqual([])
     const [post] = feedPosts([{ ...corte, status: 'approved' }], BASE, NOW)
-    expect(post).toMatchObject({ at: '2026-12-03 15:10', expires: '2026-12-03 16:10', id: '2026-12-03-sobremesa' })
+    expect(post).toMatchObject({ at: '2026-12-03 15:10', expires: '2026-12-03 16:08', id: '2026-12-03-sobremesa' })
     expect(Object.keys(post.channels).sort()).toEqual(['instagram', 'threads', 'twitter'])
     expect(post.channels.instagram?.images[0].url).toBe(`${BASE}/cortes/2026-12-03-sobremesa/instagram.jpg`)
     expect(feedPosts([{ ...corte, status: 'approved' }], BASE, NOW + 25 * 3_600_000)).toEqual([])
+  })
+
+  it('lets a draft out once nobody blocked it in time, and never a blocked one', async () => {
+    const corte = compose({ at: '2026-12-03 15:10', base: BASE, createdAt: NOW, items: five, kind: 'sobremesa', writtenBy: 'headlines' })
+    const late = corte.deadline + 1
+    expect(settle(corte, corte.deadline)).toBe(corte)
+    expect(settle(corte, late)).toMatchObject({ decidedAt: corte.deadline, status: 'approved' })
+    expect(settle({ ...corte, status: 'rejected' }, late).status).toBe('rejected')
+    expect(feedPosts([corte], BASE, corte.deadline)).toEqual([])
+
+    const store = corteStore(createMemoryStore())
+    await store.add(corte)
+    const blocked = { ...corte, id: '2026-12-03-cierre', kind: 'cierre' as const }
+    await store.add(blocked)
+    const stale = await store.recent(10)
+    await store.put({ ...blocked, status: 'rejected' })
+    const { cortes, settled } = await store.settle(stale, late)
+    expect(settled.map((c) => c.id)).toEqual([corte.id])
+    expect((await store.get(corte.id))?.status).toBe('approved')
+    expect((await store.get(blocked.id))?.status).toBe('rejected')
+    expect(feedPosts(cortes, BASE, late).map((p) => p.id)).toEqual([corte.id])
   })
 
   it('the key opens one corte only, and nothing without a secret', () => {
@@ -198,6 +219,9 @@ describe('saying it back', () => {
     expect(msg).toContain('/cortes/2026-12-03-sobremesa')
     expect(msg).toContain('Sale en X, Threads, Instagram a las 15:10')
     expect(decisionMessage(corte, NOW + 30 * 60_000)).toContain('en unos 10 minutos')
-    expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).toContain('no se publica')
+    expect(decisionMessage(corte, NOW, { auto: true })).toContain('sale solo: nadie lo bloqueó')
+    expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).toContain('bloqueado, no se publica')
+    expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).not.toContain('Buffer')
+    expect(decisionMessage({ ...corte, status: 'rejected' }, NOW, { wasApproved: true })).toContain('bórralo allá')
   })
 })
