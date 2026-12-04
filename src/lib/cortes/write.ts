@@ -12,6 +12,7 @@ const JOB: Record<Kind, string> = {
   alcance: 'Es una noticia de última hora: un solo titular, sin decir más de lo que dicen los medios.',
   cierre: 'Dos historias: primero la que más medios contaron hoy; después una lectura larga, de cultura, ciencia o ideas.',
   matutina: 'Tres historias que alguien necesita saber antes de su primera junta. Tono plano.',
+  seccion: 'Tres historias de una sola sección: las que mejor cuentan su día, cada una de un medio distinto.',
   sobremesa: 'Cinco temas para platicar después de comer. México primero. El último nunca es política.',
 }
 

@@ -3,7 +3,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 
 import {
   ALCANCE_MAX_PER_DAY, candidates, compose, dueSlot, hasBannedWord, inAlcanceHours, localStamp, looksSpanish, pickAlcance,
-  pickHeadlines, stamp, toItem, type Corte,
+  pickHeadlines, pickSection, slotId, stamp, toItem, type Corte,
 } from './plan'
 import { addWantedSources, WANTED_FLAG } from './sources'
 import { corteStore } from './store'
@@ -48,22 +48,27 @@ export const tick = async (now: number, gatewayToken?: string): Promise<string> 
 
   const base = getServerSideURL()
   const { day } = localStamp(now)
-  const recent = await store.recent(16)
+  // Enough history to know which sections had their turn in the last few days.
+  const recent = await store.recent(40)
   const told = recent.filter((c) => now - c.createdAt < 20 * 3_600_000).flatMap((c) => c.items.map((i) => i.title))
   const slot = dueSlot(now)
 
-  if (slot && !recent.some((c) => c.id === `${day}-${slot.kind}`)) {
+  if (slot && !recent.some((c) => c.id === slotId(day, slot))) {
     const edition = await freshEdition(now)
     if (!edition) return 'no edition'
+    // A section post reads only its section; it is skipped, not forced, when no section has enough today.
+    const section = slot.kind === 'seccion' ? pickSection(edition, recent, now) : null
+    if (slot.kind === 'seccion' && !section) return 'no section today'
+    const scoped = section ? { ...edition, corroborated: [], front: [], sections: [section] } : edition
     // The night edition closes the day: its first story may well be one the other two already told.
-    const pool = candidates(edition, slot.kind === 'cierre' ? [] : told)
+    const pool = candidates(scoped, slot.kind === 'cierre' ? [] : told)
     const written = await writeWithModel({ count: slot.items, kind: slot.kind, pool, token: gatewayToken })
     const model = written && written.items.length >= slot.min ? written : null
     const items = model ? model.items : pickHeadlines(pool, slot.kind, slot.items)
     if (items.length < slot.min) return `only ${items.length} stories for ${slot.kind}`
     return draft(
       compose({
-        at: `${day} ${slot.at}`, base, createdAt: now, items, kind: slot.kind,
+        at: `${day} ${slot.at}`, base, createdAt: now, items, kind: slot.kind, section: section?.category,
         warnings: model?.warnings, writtenBy: model ? 'model' : 'headlines',
       }),
       store,

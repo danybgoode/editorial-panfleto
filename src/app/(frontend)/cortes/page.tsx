@@ -3,7 +3,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { CorteStories } from '@/components/Cortes/CorteStories'
-import { longDate, NAMES } from '@/lib/cortes/plan'
+import { longDate, corteName } from '@/lib/cortes/plan'
 import { publishedCortes } from '@/lib/cortes/store'
 
 // Always the latest edition, at one address, and the ones before it.
@@ -18,7 +18,7 @@ export default async function CortesPage() {
     <div className="ep-container corte">
       <header className="front-context">
         <p>Los cortes</p>
-        <h1>{latest ? `${NAMES[latest.kind]}, ${longDate(latest.at.slice(0, 10))}` : 'Tres veces al día, lo que publicó cada medio.'}</h1>
+        <h1>{latest ? `${corteName(latest)}, ${longDate(latest.at.slice(0, 10))}` : 'Tres veces al día, lo que publicó cada medio.'}</h1>
         <p>La matutina a las 7:10, La sobremesa a las 15:10 y El cierre a las 21:10. Cada historia dice quién la publicó.</p>
       </header>
       {latest ? (
@@ -38,7 +38,7 @@ export default async function CortesPage() {
                   {corte.items[0].title}
                 </Link>
                 <span>
-                  {NAMES[corte.kind]}, {longDate(corte.at.slice(0, 10))}
+                  {corteName(corte)}, {longDate(corte.at.slice(0, 10))}
                 </span>
               </li>
             ))}

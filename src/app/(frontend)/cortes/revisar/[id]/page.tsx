@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
-import { NAMES, stamp } from '@/lib/cortes/plan'
+import { carouselSlides, corteName, stamp } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { validReviewKey } from '@/lib/cortes/telegram'
 
@@ -40,7 +40,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     <div className="ep-container corte corte-review">
       <header className="front-context">
         <p>{corte.at}</p>
-        <h1>{NAMES[corte.kind]}</h1>
+        <h1>{corteName(corte)}</h1>
         <p>{(nota && NOTES[nota]) || state || `Sale solo si no lo bloqueas antes de las ${stamp(corte.deadline).slice(11)}. Si editas algo, pulsa Publicar ya o tus cambios no se guardan.`}</p>
       </header>
       {corte.warnings.map((warning) => (
@@ -89,8 +89,17 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                 <span>Instagram</span>
                 <textarea defaultValue={corte.texts.instagram} name="instagram" readOnly={!open} rows={12} />
               </label>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt="Imagen para Instagram" height={1350} src={`/cortes/${id}/instagram.jpg?llave=${llave}`} width={1080} />
+              {corte.kind === 'seccion' ? (
+                <div className="corte-review__carousel">
+                  {Array.from({ length: carouselSlides(corte) }, (_, n) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img alt={`Lámina ${n + 1} para Instagram`} height={1350} key={n} src={`/cortes/${id}/carrusel/${n}.jpg?llave=${llave}`} width={1080} />
+                  ))}
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="Imagen para Instagram" height={1350} src={`/cortes/${id}/instagram.jpg?llave=${llave}`} width={1080} />
+              )}
             </>
           )}
         </details>

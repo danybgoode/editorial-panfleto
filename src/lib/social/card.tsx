@@ -96,3 +96,100 @@ export async function listCard({ date, items, kicker }: {
     { fonts: [{ data: font, name: 'Gelasio', style: 'normal', weight: 700 }], height: 1350, width: 1080 },
   )
 }
+
+// --- the carousel: a section's best stories, one slide each, 4:5 ------------------------------------------------
+// Colours are the site's tokens (paper, ink, accent, muted, rule); no publisher photos, ever.
+const INK = '#171513'
+const PAPER = '#fbfaf7'
+const ACCENT = '#7b1e2b'
+const MUTED = '#6f6860'
+const ROSE = '#f0a0a9'
+export const slideSize = { height: 1350, width: 1080 }
+
+const gelasio = async () => [
+  { data: await readFile(path.join(process.cwd(), 'src/assets/fonts/Gelasio-Bold.ttf')), name: 'Gelasio', style: 'normal' as const, weight: 700 as const },
+]
+
+export type Slide =
+  | { date: string; kind: 'cover'; section: string; total: number }
+  | { index: number; kind: 'story'; outlets: string; section: string; title: string; total: number }
+  | { kind: 'end'; section: string; url: string }
+
+export async function slideCard(slide: Slide) {
+  const fonts = await gelasio()
+  // Satori lays out only real elements: three blocks (masthead, middle, foot) spread top to bottom.
+  const frame = (background: string, color: string, rule: string, site: string, middle: React.ReactNode, foot: React.ReactNode) => (
+    <div
+      style={{
+        background, color, display: 'flex', flexDirection: 'column', fontFamily: 'Gelasio', height: '100%',
+        justifyContent: 'space-between', padding: '72px 80px', width: '100%',
+      }}
+    >
+      <div style={{ alignItems: 'flex-end', borderBottom: `7px solid ${rule}`, display: 'flex', justifyContent: 'space-between', paddingBottom: 22 }}>
+        <div style={{ display: 'flex', fontSize: 50, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
+        <div style={{ color: site, display: 'flex', fontSize: 30, lineHeight: 1 }}>panfleto.com.mx</div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>{middle}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>{foot}</div>
+    </div>
+  )
+
+  if (slide.kind === 'cover') {
+    return new ImageResponse(
+      frame(
+        INK, PAPER, PAPER, ROSE,
+        [
+          <div key="k" style={{ color: ROSE, display: 'flex', fontSize: 44, letterSpacing: 4 }}>LO MEJOR DE</div>,
+          <div key="s" style={{ display: 'flex', fontSize: slide.section.length > 10 ? 132 : 168, lineHeight: 1, marginTop: 12 }}>
+            {slide.section}
+          </div>,
+          <div key="d" style={{ color: '#d8d1c8', display: 'flex', fontSize: 44, lineHeight: 1.2, marginTop: 36 }}>
+            {`${slide.total} historias de hoy y quién las publicó`}
+          </div>,
+        ],
+        [
+          <div key="a" style={{ color: '#d8d1c8', display: 'flex', fontSize: 32 }}>{slide.date}</div>,
+          <div key="b" style={{ color: '#d8d1c8', display: 'flex', fontSize: 32 }}>Desliza →</div>,
+        ],
+      ),
+      { ...slideSize, fonts },
+    )
+  }
+  if (slide.kind === 'story') {
+    return new ImageResponse(
+      frame(
+        PAPER, INK, INK, MUTED,
+        [
+          <div key="n" style={{ color: ACCENT, display: 'flex', fontSize: 190, lineHeight: 1 }}>{String(slide.index)}</div>,
+          <div key="t" style={{ display: 'flex', fontSize: slide.title.length > 90 ? 64 : 76, lineHeight: 1.1, marginTop: 24 }}>
+            {clampHeadline(slide.title, 130)}
+          </div>,
+          <div key="o" style={{ color: ACCENT, display: 'flex', fontSize: 34, marginTop: 32 }}>
+            {clampHeadline(`Publicado por ${slide.outlets}`, 70)}
+          </div>,
+        ],
+        [
+          <div key="a" style={{ color: MUTED, display: 'flex', fontSize: 30 }}>{`Lo mejor de ${slide.section}`}</div>,
+          <div key="b" style={{ color: MUTED, display: 'flex', fontSize: 30 }}>{`${slide.index}/${slide.total}`}</div>,
+        ],
+      ),
+      { ...slideSize, fonts },
+    )
+  }
+  return new ImageResponse(
+    frame(
+      ACCENT, PAPER, PAPER, ROSE,
+      [
+        <div key="t" style={{ display: 'flex', fontSize: 96, lineHeight: 1.05 }}>{`Toda la sección ${slide.section}`}</div>,
+        <div key="d" style={{ display: 'flex', fontSize: 44, lineHeight: 1.25, marginTop: 36 }}>
+          Cada historia con su medio y el enlace al original.
+        </div>,
+      ],
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', fontSize: 40 }}>{slide.url}</div>
+        <div style={{ color: '#f4d6da', display: 'flex', fontSize: 32, marginTop: 10 }}>Link en el perfil</div>
+      </div>,
+    ),
+    { ...slideSize, fonts },
+  )
+}

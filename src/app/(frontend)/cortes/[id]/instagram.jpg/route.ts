@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 
-import { listNames, longDate, NAMES } from '@/lib/cortes/plan'
+import { listNames, longDate, corteName } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { validReviewKey } from '@/lib/cortes/telegram'
 import { listCard } from '@/lib/social/card'
@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const card = await listCard({
     date: longDate(corte.at.slice(0, 10)),
     items: corte.items.map((item) => ({ outlets: listNames(item.outlets.map((o) => o.name)), title: item.title })),
-    kicker: NAMES[corte.kind],
+    kicker: corteName(corte),
   })
   const jpeg = await sharp(Buffer.from(await card.arrayBuffer())).jpeg({ quality: 92 }).toBuffer()
   return new Response(new Uint8Array(jpeg), {
