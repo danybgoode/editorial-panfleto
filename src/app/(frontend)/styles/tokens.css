@@ -1,0 +1,117 @@
+/* Panfleto's design tokens. The one place colours, type sizes, measures and breakpoints are defined: every
+   other stylesheet and component reads these (docs/design-system.md). The shadcn names (--background, --card…)
+   are aliases kept for the few ui/ primitives and Payload blocks that use them. */
+
+:root {
+  /* Colour */
+  --ep-paper: #fbfaf7;
+  --ep-paper-muted: #f4f0ea;
+  --ep-ink: #171513;
+  --ep-muted: #6f6860;
+  --ep-rule: #d8d1c8;
+  --ep-accent: #7b1e2b;
+  --ep-navy: #17263a;
+
+  /* Type */
+  --ep-serif: Georgia, 'Times New Roman', Times, serif;
+  --ep-sans: var(--font-geist-sans), Arial, sans-serif;
+  --ep-fs-2xs: 0.72rem; /* kickers, rail titles */
+  --ep-fs-xs: 0.78rem; /* meta, bylines, nav */
+  --ep-fs-sm: 0.85rem; /* secondary text, chips */
+  --ep-fs-md: 0.95rem; /* dense body, list items */
+  --ep-fs-base: 1rem;
+  --ep-fs-lg: 1.12rem;
+  --ep-fs-xl: 1.3rem;
+  --ep-fs-2xl: 1.5rem;
+  --ep-fs-3xl: 2.4rem;
+  --ep-fs-h3: clamp(1.15rem, 2vw, 1.6rem); /* card headlines */
+  --ep-fs-h2: clamp(1.35rem, 2.6vw, 1.9rem); /* section heads, side stories */
+  --ep-fs-h1: clamp(1.6rem, 3.2vw, 2.5rem); /* page titles */
+  --ep-fs-lead: clamp(2rem, 4.6vw, 3.4rem); /* the lead story, article headlines */
+  --ep-fs-masthead: clamp(2.15rem, 6vw, 4.8rem);
+  --ep-fs-wordmark: clamp(1.75rem, 6vw, 4.25rem);
+  --ep-fs-body: clamp(1.1rem, 1.3vw, 1.22rem); /* reading text */
+
+  /* Measure (breakpoints are 40rem, 48rem and 64rem: sm, md, lg) */
+  --ep-max: 88rem;
+  --ep-read: 44rem;
+  --radius: 0.25rem;
+
+  /* shadcn aliases */
+  --background: var(--ep-paper);
+  --foreground: var(--ep-ink);
+  --card: var(--ep-paper-muted);
+  --card-foreground: var(--ep-ink);
+  --popover: var(--ep-paper);
+  --popover-foreground: var(--ep-ink);
+  --primary: var(--ep-ink);
+  --primary-foreground: var(--ep-paper);
+  --secondary: var(--ep-paper-muted);
+  --secondary-foreground: var(--ep-ink);
+  --muted: var(--ep-paper-muted);
+  --muted-foreground: var(--ep-muted);
+  --accent: var(--ep-accent);
+  --accent-foreground: var(--ep-paper);
+  --destructive: oklch(57.7% 0.245 27.325deg);
+  --destructive-foreground: oklch(57.7% 0.245 27.325deg);
+  --border: var(--ep-rule);
+  --input: var(--ep-rule);
+  --ring: var(--ep-muted);
+  --success: oklch(78% 0.08 200deg);
+  --warning: oklch(89% 0.1 75deg);
+  --error: oklch(75% 0.15 25deg);
+}
+
+.dark,
+[data-theme='dark'] {
+  --ep-paper: #11100f;
+  --ep-paper-muted: #1b1917;
+  --ep-ink: #f4efe8;
+  --ep-muted: #b9aea4;
+  --ep-rule: #36312d;
+  --ep-accent: #f0a0a9;
+  --ep-navy: #b8c8df;
+  --accent-foreground: #171513;
+  --destructive: oklch(39.6% 0.141 25.723deg);
+  --destructive-foreground: oklch(63.7% 0.237 25.331deg);
+  --success: oklch(28% 0.1 200deg);
+  --warning: oklch(35% 0.08 70deg);
+  --error: oklch(45% 0.1 25deg);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  /* Panfleto's own, for Tailwind utilities: text-ep-muted, border-ep-rule… */
+  --color-ep-paper: var(--ep-paper);
+  --color-ep-paper-muted: var(--ep-paper-muted);
+  --color-ep-ink: var(--ep-ink);
+  --color-ep-muted: var(--ep-muted);
+  --color-ep-rule: var(--ep-rule);
+  --color-ep-accent: var(--ep-accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

@@ -184,12 +184,12 @@ export function ReaderArticle({
             </div>
           )}
 
-          <div className="mt-8 pt-4 border-t border-[var(--ep-rule)] flex flex-wrap justify-between items-center gap-4 text-sm">
+          <div className="mt-8 pt-4 border-t border-ep-rule flex flex-wrap justify-between items-center gap-4 text-sm">
             <Link className="tu-edicion-back-link mb-0" href={back.href}>
               ← Volver a {back.label}
             </Link>
             <a
-              className="underline text-[var(--ep-muted)] hover:text-[var(--ep-ink)]"
+              className="underline text-ep-muted hover:text-ep-ink"
               href={article.url}
               rel="noopener noreferrer"
               target="_blank"

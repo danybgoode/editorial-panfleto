@@ -36,7 +36,7 @@ async function ultimaHora(corte: Corte): Promise<Reel> {
       {
         png: await layer(
           <div style={{ display: 'flex' }}>
-            <div style={{ background: TOKENS.paper, color: '#a1262f', display: 'flex', fontSize: 34, letterSpacing: 6, padding: '12px 18px' }}>
+            <div style={{ background: TOKENS.paper, color: TOKENS.alert, display: 'flex', fontSize: 34, letterSpacing: 6, padding: '12px 18px' }}>
               ÚLTIMA HORA
             </div>
           </div>,
@@ -158,7 +158,7 @@ async function seccion(corte: Corte): Promise<Reel> {
       {
         png: await layer(
           <div style={{ color: TOKENS.paper, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ color: '#b8c8df', display: 'flex', fontSize: 34, letterSpacing: 6 }}>LO MEJOR DE</div>
+            <div style={{ color: TOKENS.navyLight, display: 'flex', fontSize: 34, letterSpacing: 6 }}>LO MEJOR DE</div>
             <div style={{ display: 'flex', fontSize: (corte.section || '').length > 10 ? 108 : 132, lineHeight: 1 }}>
               {corte.section || 'la sección'}
             </div>

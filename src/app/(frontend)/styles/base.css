@@ -1,0 +1,28 @@
+/* Base: long words, the container, skip link */
+
+/* Long words (URLs, German compounds, a headline in one word) never push a column wider: every block of text
+   may break inside a word when it must. This replaces the per-component overflow-wrap patches. */
+:where(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, td, th) {
+  overflow-wrap: anywhere;
+}
+
+.ep-container {
+  width: min(calc(100% - 2rem), var(--ep-max));
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-150%);
+  background: var(--ep-ink);
+  color: var(--ep-paper);
+  padding: 0.65rem 0.9rem;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
