@@ -5,11 +5,12 @@ import type { Media, Page, Article, Config } from '../payload-types'
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
 import { siteName } from './editorial'
+import { shareImagePath } from '@/lib/season'
 
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   const serverUrl = getServerSideURL()
 
-  let url = serverUrl + '/og-default.png'
+  let url = serverUrl + shareImagePath()
 
   if (image && typeof image === 'object' && 'url' in image) {
     const ogSize = image.sizes?.og

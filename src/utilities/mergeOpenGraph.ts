@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { getServerSideURL } from './getURL'
 import { siteName } from './editorial'
+import { shareImagePath } from '@/lib/season'
 
-const defaultOpenGraph: Metadata['openGraph'] = {
+const defaultOpenGraph = (): NonNullable<Metadata['openGraph']> => ({
   type: 'website',
   description: 'Periodismo, ensayo y cultura pública desde PANFLETO.',
   images: [
     {
-      url: `${getServerSideURL()}/og-default.png`,
+      url: `${getServerSideURL()}${shareImagePath()}`,
       width: 1200,
       height: 630,
       alt: 'PANFLETO',
@@ -15,12 +16,13 @@ const defaultOpenGraph: Metadata['openGraph'] = {
   ],
   siteName,
   title: siteName,
-}
+})
 
 export const mergeOpenGraph = (og?: Metadata['openGraph']): Metadata['openGraph'] => {
+  const defaults = defaultOpenGraph()
   return {
-    ...defaultOpenGraph,
+    ...defaults,
     ...og,
-    images: og?.images ? og.images : defaultOpenGraph.images,
+    images: og?.images ? og.images : defaults.images,
   }
 }

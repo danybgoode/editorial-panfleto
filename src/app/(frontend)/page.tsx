@@ -150,9 +150,9 @@ export default async function HomePage() {
 const description = 'Las noticias del día, ordenadas por cuántos medios las cubren. Sin algoritmo, sin anuncios.'
 const title = 'Panfleto · Las noticias de hoy en México y el mundo'
 
-export const metadata: Metadata = {
+export const generateMetadata = (): Metadata => ({
   alternates: { canonical: '/' },
   description,
   openGraph: mergeOpenGraph({ description, title, url: '/' }),
   title,
-}
+})

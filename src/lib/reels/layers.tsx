@@ -4,7 +4,8 @@ import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import React from 'react'
 
-import { clampHeadline } from '@/lib/social/card'
+import { clampHeadline, Wordmark } from '@/lib/social/card'
+import { seasonalMark } from '@/lib/social/mark'
 
 // The text of a reel, drawn as transparent 1080×1920 layers that ffmpeg lays over a moving background (render.ts).
 // Everything sits inside Instagram's safe area: nothing above 240px or below 1600px.
@@ -36,18 +37,20 @@ export const layer = async (children: React.ReactNode, style: React.CSSPropertie
 
 export const headlineSize = (text: string) => (text.length <= 50 ? 92 : text.length <= 80 ? 80 : 68)
 
-export const footer = (color: string, rule: string, right: string) =>
-  layer(
+export const footer = async (color: string, rule: string, right: string) => {
+  const mark = await seasonalMark()
+  return layer(
     <div
       style={{
         alignItems: 'center', borderTop: `4px solid ${rule}`, color, display: 'flex', justifyContent: 'space-between',
         paddingTop: 26,
       }}
     >
-      <div style={{ display: 'flex', fontSize: 56, letterSpacing: 1 }}>PANFLETO</div>
+      <Wordmark mark={mark} size={56} />
       <div style={{ display: 'flex', fontSize: 30, opacity: 0.85 }}>{right}</div>
     </div>,
     { top: SAFE.bottom - 110 },
   )
+}
 
 export const clamp = clampHeadline

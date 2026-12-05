@@ -16,6 +16,7 @@ import { draftMode } from 'next/headers'
 
 import './globals.css'
 import { getServerSideURL } from '@/utilities/getURL'
+import { iconsFor, shareImagePath } from '@/lib/season'
 import { siteName } from '@/utilities/editorial'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -24,13 +25,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html className={cn(GeistSans.variable, GeistMono.variable)} lang="es" suppressHydrationWarning>
       <head>
-        <link href="/favicon.ico" rel="icon" sizes="32x32" />
-        <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
-        <link href="/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png" />
-        <link href="/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png" />
-        <link href="/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180" />
-        <link color="#171513" href="/safari-pinned-tab.svg" rel="mask-icon" />
-        <link href="/site.webmanifest" rel="manifest" />
         {/* Installed on an iOS home screen: full screen, its own title, a status bar that matches the paper. */}
         <meta content="yes" name="mobile-web-app-capable" />
         <meta content="yes" name="apple-mobile-web-app-capable" />
@@ -64,25 +58,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   )
 }
 
-export const metadata: Metadata = {
+// A function, not a constant: the icons and the share card follow the season (lib/season.ts).
+export const generateMetadata = (): Metadata => ({
   applicationName: siteName,
   description: 'Periodismo, ensayo y cultura pública desde PANFLETO.',
-  icons: {
-    apple: '/apple-touch-icon.png',
-    icon: [
-      { url: '/favicon.ico', sizes: '32x32' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-    ],
-    other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg' }],
-  },
+  icons: iconsFor(),
+  manifest: '/site.webmanifest',
   metadataBase: new URL(getServerSideURL()),
   openGraph: mergeOpenGraph(),
   twitter: {
     card: 'summary_large_image',
-    images: ['/og-default.png'],
+    images: [shareImagePath()],
     title: siteName,
   },
   title: siteName,
-}
+})

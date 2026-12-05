@@ -6,6 +6,8 @@ import React from 'react'
 
 import { TOKENS } from '@/lib/design/tokens'
 
+import { seasonalMark } from './mark'
+
 // The one share card: paper, a rule, a headline in the newspaper's serif. Gelasio has Georgia's metrics and an open licence
 // (src/assets/fonts/OFL.txt); Georgia itself cannot be shipped.
 export const shareCardSize = { height: 630, width: 1200 }
@@ -21,8 +23,18 @@ export const clampHeadline = (value: string, max = MAX_HEADLINE) => {
 
 export const headlineSize = (length: number) => (length <= 60 ? 80 : length <= 100 ? 66 : 54)
 
+// PANFLETO, with the season's Panflo beside it when there is one.
+export const Wordmark = ({ mark, size }: { mark: null | string; size: number }) => (
+  <div style={{ alignItems: 'center', display: 'flex', fontSize: size, letterSpacing: 1, lineHeight: 1 }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {mark ? <img alt="" height={size + 14} src={mark} style={{ borderRadius: size, marginRight: 16 }} width={size + 14} /> : null}
+    <div style={{ display: 'flex' }}>PANFLETO</div>
+  </div>
+)
+
 export async function shareCard({ headline, kicker }: { headline: string; kicker: string }) {
   const font = await readFile(path.join(process.cwd(), 'src/assets/fonts/Gelasio-Bold.ttf'))
+  const mark = await seasonalMark()
   const text = clampHeadline(headline)
 
   return new ImageResponse(
@@ -48,7 +60,7 @@ export async function shareCard({ headline, kicker }: { headline: string; kicker
             paddingBottom: 18,
           }}
         >
-          <div style={{ display: 'flex', fontSize: 52, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
+          <Wordmark mark={mark} size={52} />
           <div style={{ color: TOKENS.accent, display: 'flex', fontSize: 28, lineHeight: 1 }}>{clampHeadline(kicker, 40)}</div>
         </div>
         <div style={{ alignItems: 'center', display: 'flex', flexGrow: 1 }}>
@@ -66,6 +78,7 @@ export async function listCard({ date, items, kicker }: {
   date: string; items: Array<{ outlets: string; title: string }>; kicker: string
 }) {
   const font = await readFile(path.join(process.cwd(), 'src/assets/fonts/Gelasio-Bold.ttf'))
+  const mark = await seasonalMark()
   const longest = Math.max(...items.map((item) => item.title.length))
   const fontSize = items.length >= 5 ? (longest > 80 ? 42 : 48) : 56
 
@@ -78,7 +91,7 @@ export async function listCard({ date, items, kicker }: {
         }}
       >
         <div style={{ alignItems: 'flex-end', borderBottom: `7px solid ${TOKENS.ink}`, display: 'flex', justifyContent: 'space-between', paddingBottom: 22 }}>
-          <div style={{ display: 'flex', fontSize: 50, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
+          <Wordmark mark={mark} size={50} />
           <div style={{ color: TOKENS.accent, display: 'flex', fontSize: 38, lineHeight: 1 }}>{kicker}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'space-around', padding: '24px 0' }}>
@@ -115,6 +128,7 @@ export type Slide =
 
 export async function slideCard(slide: Slide) {
   const fonts = await gelasio()
+  const mark = await seasonalMark()
   // Satori lays out only real elements: three blocks (masthead, middle, foot) spread top to bottom.
   const frame = (background: string, color: string, rule: string, site: string, middle: React.ReactNode, foot: React.ReactNode) => (
     <div
@@ -124,7 +138,7 @@ export async function slideCard(slide: Slide) {
       }}
     >
       <div style={{ alignItems: 'flex-end', borderBottom: `7px solid ${rule}`, display: 'flex', justifyContent: 'space-between', paddingBottom: 22 }}>
-        <div style={{ display: 'flex', fontSize: 50, letterSpacing: 1, lineHeight: 1 }}>PANFLETO</div>
+        <Wordmark mark={mark} size={50} />
         <div style={{ color: site, display: 'flex', fontSize: 30, lineHeight: 1 }}>panfleto.com.mx</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>{middle}</div>
