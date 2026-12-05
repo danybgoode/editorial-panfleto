@@ -91,3 +91,7 @@ export const askForYes = async (corte: Corte) => {
   if (!response?.ok) console.error('[cortes] telegram did not take the draft', { id: corte.id, status: response?.status })
   return Boolean(response?.ok)
 }
+
+// A slot that won't go out, said once so the owner isn't left waiting for a draft that isn't coming.
+export const skippedMessage = (name: string, at: string, reason: string) => `⏭️ Panfleto · ${name} de las ${at} no sale hoy: ${reason}`
+export const tellSkipped = (name: string, at: string, reason: string) => send({ text: skippedMessage(name, at, reason) })

@@ -2,12 +2,12 @@ import { getHouseKey, loadHouseEdition } from '@/lib/house/edition'
 import { getServerSideURL } from '@/utilities/getURL'
 
 import {
-  ALCANCE_MAX_PER_DAY, candidates, compose, dueSlot, hasBannedWord, inAlcanceHours, localStamp, looksSpanish, pickAlcance,
+  ALCANCE_MAX_PER_DAY, candidates, compose, corteName, dueSlot, hasBannedWord, inAlcanceHours, localStamp, looksSpanish, pickAlcance,
   pickHeadlines, pickSection, slotId, stamp, toItem, type Corte,
 } from './plan'
 import { addWantedSources, WANTED_FLAG } from './sources'
 import { corteStore } from './store'
-import { askForYes, canAsk } from './telegram'
+import { askForYes, canAsk, tellSkipped } from './telegram'
 import { writeWithModel } from './write'
 
 // One look at the clock and the news. feeder reads /cortes/feed.json every ten minutes and that is what calls this,
@@ -54,18 +54,37 @@ export const tick = async (now: number, gatewayToken?: string): Promise<string> 
   const slot = dueSlot(now)
 
   if (slot && !recent.some((c) => c.id === slotId(day, slot))) {
+    // A slot that can't be filled is retried on each visit until its hour; on the last one (under 12 minutes
+    // left) the owner is told why, once, instead of waiting for a draft that won't come.
+    const { time } = localStamp(now)
+    const left = Number(slot.at.slice(0, 2)) * 60 + Number(slot.at.slice(3)) - (Number(time.slice(0, 2)) * 60 + Number(time.slice(3)))
+    const skip = async (reason: string, outcome: string) => {
+      const flag = `skipped:${slotId(day, slot)}`
+      if (left <= 12 && !(await store.flag(flag))) {
+        await store.setFlag(flag, 2 * 86_400)
+        await tellSkipped(corteName({ kind: slot.kind }), slot.at, reason).catch(() => undefined)
+      }
+      return outcome
+    }
     const edition = await freshEdition(now)
     if (!edition) return 'no edition'
     // A section post reads only its section; it is skipped, not forced, when no section has enough today.
     const section = slot.kind === 'seccion' ? pickSection(edition, recent, now) : null
-    if (slot.kind === 'seccion' && !section) return 'no section today'
+    if (slot.kind === 'seccion' && !section) {
+      return skip('ninguna sección tuvo hoy 4 historias de 3 medios distintos (o les toca descansar).', 'no section today')
+    }
     const scoped = section ? { ...edition, corroborated: [], front: [], sections: [section] } : edition
     // The night edition closes the day: its first story may well be one the other two already told.
     const pool = candidates(scoped, slot.kind === 'cierre' ? [] : told)
     const written = await writeWithModel({ count: slot.items, kind: slot.kind, pool, token: gatewayToken })
     const model = written && written.items.length >= slot.min ? written : null
     const items = model ? model.items : pickHeadlines(pool, slot.kind, slot.items)
-    if (items.length < slot.min) return `only ${items.length} stories for ${slot.kind}`
+    if (items.length < slot.min) {
+      const why = written
+        ? `el modelo eligió solo ${written.items.length} de ${slot.min} historias.`
+        : `el modelo no respondió (AI Gateway sin crédito o sin acceso) y solo hay ${items.length} titulares en español de ${slot.min} necesarios${section ? ` en ${section.category}` : ''}.`
+      return skip(why, `only ${items.length} stories for ${slot.kind}`)
+    }
     return draft(
       compose({
         at: `${day} ${slot.at}`, base, createdAt: now, items, kind: slot.kind, section: section?.category,

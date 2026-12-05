@@ -4,6 +4,7 @@ import { after } from 'next/server'
 import React from 'react'
 
 import { EditionFront } from '@/components/Edition/EditionFront'
+import { SOCIAL } from '@/Header/Nav/links'
 import { ArticleCard } from '@/components/Editorial/ArticleCard'
 import { formatAge } from '@/components/Editorial/StoryCard'
 import { corteName } from '@/lib/cortes/plan'
@@ -74,6 +75,7 @@ const publisherJsonLd = () => {
         '@type': 'NewsMediaOrganization',
         logo: `${url}/icon-512.png`,
         name: 'Panfleto',
+        sameAs: SOCIAL.map((account) => account.href),
         url,
       },
       {

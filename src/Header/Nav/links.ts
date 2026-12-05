@@ -17,6 +17,13 @@ export const LINKS = {
 
 export const MY_LECTOR_HOST = 'app.panfleto.com.mx'
 
+// Panfleto's own accounts: the channels connected to its Buffer (feeder's panfleto account), where the cortes go.
+export const SOCIAL = [
+  { handle: '@panfleto_news', href: 'https://www.instagram.com/panfleto_news/', name: 'Instagram' },
+  { handle: '@panfleto_news', href: 'https://www.threads.com/@panfleto_news', name: 'Threads' },
+  { handle: '@panfletomx', href: 'https://x.com/panfletomx', name: 'X' },
+] as const
+
 // `/` opens the reading mode used last (src/proxy.ts); a click on Portada or Lector remembers the choice first.
 export const rememberMode = (mode: ReadingMode) => {
   document.cookie = `${MODE_COOKIE}=${mode}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`
