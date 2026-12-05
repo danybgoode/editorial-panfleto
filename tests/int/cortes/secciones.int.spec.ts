@@ -99,3 +99,12 @@ describe('a section corte', () => {
     expect(images[1].alt).toContain('Publicado por Reforma y El País')
   })
 })
+
+describe('a slot that does not go out', () => {
+  it('says so, with the hour and why', async () => {
+    const { skippedMessage } = await import('@/lib/cortes/telegram')
+    expect(skippedMessage('Lo mejor de la sección', '18:10', 'ninguna sección tuvo hoy 4 historias.')).toBe(
+      '⏭️ Panfleto · Lo mejor de la sección de las 18:10 no sale hoy: ninguna sección tuvo hoy 4 historias.',
+    )
+  })
+})

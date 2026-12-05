@@ -3,14 +3,14 @@ import Link from 'next/link'
 import React from 'react'
 
 import { CMSLink } from '@/components/Link'
-import { LINKS, MY_LECTOR_HOST } from '@/Header/Nav/links'
+import { LINKS, MY_LECTOR_HOST, SOCIAL } from '@/Header/Nav/links'
 import { getSectionHref, siteName } from '@/utilities/editorial'
 import { resolveNavSections } from '@/utilities/navSections'
 
 import { FooterTheme } from './FooterTheme'
 
 // Everything the site is, in three columns: how to read it, its sections (the same ones the header strip
-// shows), and Panfleto itself. Links the CMS adds (social accounts, legal pages) join the last column.
+// shows), and Panfleto itself, with its social accounts. Links the CMS adds (legal pages) join the last column.
 export async function Footer() {
   const footerData = await getCachedGlobal('footer', 1)()
   const sections = await resolveNavSections()
@@ -55,6 +55,11 @@ export async function Footer() {
           <a href={LINKS.myLector} rel="noopener">
             Mi Lector ↗ <span className="site-footer__note">{MY_LECTOR_HOST}</span>
           </a>
+          {SOCIAL.map((account) => (
+            <a href={account.href} key={account.name} rel="me noopener">
+              {account.name} <span className="site-footer__note">{account.handle}</span>
+            </a>
+          ))}
           <a href="/cortes/rss.xml">RSS</a>
           {navItems.map(({ link }, i) => (
             <CMSLink key={i} {...link} />
