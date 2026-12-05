@@ -1,6 +1,8 @@
 import { titleTokens, type Edition, type EditionStory } from '@/lib/personalized/ranking'
 import { sameSection, sectionSlug } from '@/lib/taxonomy'
 
+import { cleanHeadline, isNews } from './headline'
+
 // The cortes: three editions a day and, when three newsrooms run the same story, an Alcance. This file decides
 // what goes in one and how it reads on each network. Pure: no clock, no network, so the specs cover it.
 //
@@ -158,12 +160,13 @@ export const sameStory = (a: string, b: string) => {
 
 const cleanTitle = (title: string) => title.replace(/\s+/g, ' ').trim().replace(/\.$/, '')
 
-export const toItem = (story: EditionStory, title = story.title): CorteItem => ({
+export const toItem = (story: EditionStory, title?: string): CorteItem => ({
   entryId: story.id,
   outlets: outletsOf(story),
   sourceName: outletName(story.feedTitle),
   sourceUrl: story.url,
-  title: cleanTitle(title),
+  // A writer's headline is taken as written (cleaned); the published one goes through the engine (headline.ts).
+  title: title ? cleanTitle(title) : cleanHeadline(story.title, story.feedTitle),
 })
 
 // What the writer may choose from: told by a newsroom, not yet told today.
@@ -173,11 +176,20 @@ export const candidates = (edition: Edition, told: string[], limit = 45) =>
     .filter((story) => !told.some((title) => sameStory(title, story.title)))
     .slice(0, limit)
 
-// The writer without a model: Spanish headlines exactly as published, most outlets first, one per outlet.
+// The deterministic choice: published headlines through the engine (headline.ts), in their own language (owner,
+// 4 Dec 2026: English is fine; write.ts may put them in Spanish). Most outlets first, then a plain statement ahead
+// of a question or a quote, then the edition's own score; one per outlet. What isn't news is never chosen.
+// Language is not a criterion: preferring Spanish put an interview quote at the top of Noticias (4 Dec eval).
+const isPlain = (title: string) => !/^[¿"“«]|[?]\s*$|^[^:]{2,40}:\s*[“"«]/.test(title.trim())
 export const pickHeadlines = (pool: EditionStory[], kind: Kind, count: number): CorteItem[] => {
   const usable = pool
-    .filter((story) => looksSpanish(story.title) && !hasBannedWord(story.title) && story.title.length <= 120)
-    .sort((a, b) => outletsOf(b).length - outletsOf(a).length || b.score - a.score)
+    .filter((story) => isNews(story.title) && !hasBannedWord(story.title))
+    .sort(
+      (a, b) =>
+        outletsOf(b).length - outletsOf(a).length ||
+        Number(isPlain(b.title)) - Number(isPlain(a.title)) ||
+        b.score - a.score,
+    )
   const out: EditionStory[] = []
   const take = (from: EditionStory[], perOutlet: number) => {
     for (const story of from) {
@@ -329,13 +341,15 @@ export const instagramText = (items: CorteItem[], section?: string, kind: Kind =
   ].join('\n\n')
 }
 
-export const compose = ({ base, createdAt, items, kind, at, section, warnings = [], writtenBy }: {
-  at: string; base: string; createdAt: number; items: CorteItem[]; kind: Kind; section?: string; warnings?: string[]
-  writtenBy: Corte['writtenBy']
+// idAt: the slot's own time when it goes out at another (a late section post keeps its slot's id).
+export const compose = ({ base, createdAt, idAt, items, kind, at, section, warnings = [], writtenBy }: {
+  at: string; base: string; createdAt: number; idAt?: string; items: CorteItem[]; kind: Kind; section?: string
+  warnings?: string[]; writtenBy: Corte['writtenBy']
 }): Corte => {
   const day = at.slice(0, 10)
+  const slotAt = idAt || at
   const id =
-    kind === 'alcance' || kind === 'seccion' ? `${day}-${kind}-${at.slice(11).replace(':', '')}` : `${day}-${kind}`
+    kind === 'alcance' || kind === 'seccion' ? `${slotAt.slice(0, 10)}-${kind}-${slotAt.slice(11).replace(':', '')}` : `${slotAt.slice(0, 10)}-${kind}`
   const common = { base, day, id, items, kind, section }
   return {
     at, createdAt, deadline: createdAt + DECIDE_MS, id, items, kind, ...(section ? { section } : {}), status: 'draft',

@@ -15,10 +15,9 @@ export const maxDuration = 300
 
 export async function GET(request: Request) {
   const now = Date.now()
-  const gatewayToken = process.env.AI_GATEWAY_API_KEY || request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN
   after(async () => {
     try {
-      const outcome = await tick(now, gatewayToken)
+      const outcome = await tick(now)
       if (outcome !== 'too soon') console.info('[cortes]', outcome)
     } catch (error) {
       console.error('[cortes] tick failed', { message: String(error) })
