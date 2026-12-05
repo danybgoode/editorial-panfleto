@@ -6,7 +6,9 @@ import {
 } from '@/lib/cortes/plan'
 import { corteStore, isCorteId } from '@/lib/cortes/store'
 import { decisionMessage, reviewKey, validReviewKey } from '@/lib/cortes/telegram'
-import { readChoices, toItems, writeWithModel } from '@/lib/cortes/write'
+import { cleanHeadline, isNews, shorten } from '@/lib/cortes/headline'
+import type { Provider } from '@/lib/cortes/llm'
+import { readTitles, reviewRewrite, writeHeadlines } from '@/lib/cortes/write'
 import type { Edition, EditionStory } from '@/lib/personalized/ranking'
 import { createMemoryStore } from '@/lib/personalized/store'
 
@@ -59,9 +61,9 @@ describe('what goes in', () => {
     expect(pickAlcance(edition([old]), [], NOW)).toBeUndefined()
   })
 
-  it('without a model, uses Spanish headlines as published, most outlets first, and none of our banned words', () => {
+  it('chooses the most-told stories in either language, never a banned word or what isn\'t news', () => {
     const pool = [
-      story('Post-quantum cryptography is here'),
+      story('9to5Mac Daily: December 4, 2026 – Apple plans'),
       story('Estalla la polémica por el presupuesto de la capital'),
       story('Detienen a cuatro alcaldes del Estado de México'),
       story('Sigue la contingencia ambiental en el Valle de México', [['Reforma', 'reforma.com'], ['El Economista', 'eleconomista.com.mx']]),
@@ -70,7 +72,7 @@ describe('what goes in', () => {
     const picked = pickHeadlines(candidates(edition(pool), []), 'matutina', 3).map((i) => i.title)
     expect(picked[0]).toBe('Sigue la contingencia ambiental en el Valle de México')
     expect(picked).toHaveLength(3)
-    expect(picked.join()).not.toMatch(/quantum|Estalla/)
+    expect(picked.join()).not.toMatch(/Daily|Estalla/)
   })
 
   it('tells Spanish from English', () => {
@@ -121,40 +123,81 @@ describe('how it reads', () => {
   })
 })
 
-describe('the model', () => {
-  const pool = [
-    story('Norway removes Nobel committee chair', [['NYT', 'nytimes.com']], { excerpt: 'The ruling party voted 12 to 3.' }),
-    story('Norway ousts head of Nobel committee', [['BBC News', 'BBC']]),
-    story('UBS cuenta 24 multimillonarios en México'),
-  ]
+describe('the headline engine', () => {
+  it('takes off what feeds leave on a headline, and nothing else', () => {
+    expect(cleanHeadline('Chrome will stop trusting popular HTTPS certificates | Ars Technica')).toBe('Chrome will stop trusting popular HTTPS certificates')
+    expect(cleanHeadline('LIVE: Markets slide as OpenAI misses targets.')).toBe('Markets slide as OpenAI misses targets')
+    expect(cleanHeadline('698. Is Happiness the Wrong Goal?')).toBe('Is Happiness the Wrong Goal?')
+    expect(cleanHeadline('Biden - Trump debate draws record audience')).toBe('Biden - Trump debate draws record audience')
+    expect(cleanHeadline('Sube el peso frente al dólar - El Economista', 'El Economista')).toBe('Sube el peso frente al dólar')
+    expect(cleanHeadline('Trump&#x27;s AI rebrand   sets off a gold rush')).toBe('Trump’s AI rebrand sets off a gold rush')
+  })
 
-  it('chooses and words; outlets and links stay ours', () => {
-    const choices = readChoices('```json\n{"historias":[{"ids":[0,1],"titular":"Noruega quita a quien presidía el Comité Nobel de la Paz"},{"ids":[99],"titular":"Una historia que no existe en la lista"}]}\n```')
-    const { items, warnings } = toItems(choices!, pool, 3)
-    expect(items).toHaveLength(1)
-    expect(items[0].outlets.map((o) => o.name)).toEqual(['NYT', 'BBC'])
-    expect(items[0].sourceUrl).toBe(pool[0].url)
-    expect(warnings[0]).toContain('junta 2 notas')
+  it('shortens at a clause, never mid-word', () => {
+    const long = 'El Foro Económico Mundial elige a Christine Lagarde como su nueva presidenta, en una votación que duró toda la noche en Davos'
+    expect(shorten(long)).toBe('El Foro Económico Mundial elige a Christine Lagarde como su nueva presidenta')
+    expect(shorten('a '.repeat(80)).endsWith('…')).toBe(true)
+  })
+
+  it('knows what is not news', () => {
+    expect(isNews('Chocolate caliente: El secreto para conseguir una espuma abundante')).toBe(false)
+    expect(isNews('9to5Mac Daily: December 4, 2026 – Apple’s agentic plans')).toBe(false)
+    expect(isNews('Dan prisión preventiva a Alcaldesa de Valle de Bravo')).toBe(true)
+  })
+})
+
+describe('the writer', () => {
+  const chosen = [item('John Bolton sentenced to six months in prison for mishandling classified information', ['NYT', 'FT', 'The Guardian']), item('UBS cuenta 24 multimillonarios en México')]
+  const provider = (label: string): Provider => ({ label, model: 'm', token: 't', url: `https://${label}.example/v1` })
+  const answer = (titulares: string[]) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ titulares }) } }] }), { status: 200 })
+
+  it('reads one title per headline, or nothing', () => {
+    expect(readTitles('```json\n{"titulares":["Uno largo de verdad aquí", "Dos"]}\n```', 2)).toEqual(['Uno largo de verdad aquí', 'Dos'])
+    expect(readTitles('{"titulares":["solo uno"]}', 2)).toBeNull()
+    expect(readTitles('No puedo ayudar con eso', 1)).toBeNull()
+  })
+
+  it('refuses a rewrite that adds a number, loses names, shouts or stays in English', () => {
+    const original = 'John Bolton sentenced to six months in prison for mishandling classified information'
+    expect(reviewRewrite('John Bolton, condenado a seis meses de prisión por mal manejo de información clasificada', original)).toBeNull()
+    expect(reviewRewrite('UBS cuenta 42 multimillonarios en México', 'UBS cuenta 24 multimillonarios en México')).toContain('42')
+    expect(reviewRewrite('Condenan a un exfuncionario a prisión por filtrar secretos', original)).toContain('nombres')
+    expect(reviewRewrite('¡Estalla el escándalo de Bolton y sus secretos!', original)).toBe('tono')
+    expect(reviewRewrite('John Bolton sentenced to six months in prison', original)).toBe('sigue en inglés')
+  })
+
+  it('falls through the providers and keeps the published headline where a rewrite fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const fetch = vi.fn(async (url: string) =>
+      url.startsWith('https://down')
+        ? new Response('{}', { status: 429 })
+        : answer(['John Bolton, condenado a seis meses de prisión por mal manejo de información clasificada', 'UBS cuenta 42 multimillonarios en México']),
+    )
+    vi.stubGlobal('fetch', fetch)
+    const written = await writeHeadlines(chosen, { list: [provider('down'), provider('up')] })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(written.provider).toBe('up')
+    expect(written.items[0].title).toContain('condenado a seis meses')
+    expect(written.items[0].outlets.map((o) => o.name)).toEqual(['NYT', 'FT', 'The Guardian'])
+    expect(written.items[1].title).toBe('UBS cuenta 24 multimillonarios en México')
+    expect(written.warnings[0]).toContain('42')
+  })
+
+  it('is optional: no provider, or none answering, means the published headlines', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    expect((await writeHeadlines(chosen, { list: [] })).items).toEqual(chosen)
+    const none = await writeHeadlines(chosen, { list: [provider('a'), provider('b')] })
+    expect(none.items).toEqual(chosen)
+    expect(none.provider).toBeNull()
   })
 
   it('flags a number the source never printed', () => {
     expect(strayNumbers('UBS cuenta 42 multimillonarios', 'UBS cuenta 24 multimillonarios')).toEqual(['42'])
     expect(strayNumbers('Son 1,200 casas', 'Son 1.200 casas')).toEqual([])
-    expect(toItems([{ ids: [2], titular: 'UBS cuenta 42 multimillonarios en México' }], pool, 1).warnings[0]).toContain('42')
-  })
-
-  it('drops a banned word and an unreadable answer', () => {
-    expect(toItems([{ ids: [2], titular: 'Estalla la riqueza en México según UBS' }], pool, 1).items).toEqual([])
-    expect(readChoices('No puedo ayudar con eso')).toBeNull()
-  })
-
-  it('is optional: no credit means headlines, not an error', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 402 })))
-    expect(await writeWithModel({ count: 1, kind: 'alcance', pool, token: 't' })).toBeNull()
-    expect(await writeWithModel({ count: 1, kind: 'alcance', pool })).toBeNull()
   })
 })
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
