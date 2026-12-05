@@ -57,7 +57,8 @@ export const corteStore = (store: EditionStore = getEditionStore()) => {
 
 export const publishedCortes = async (count: number) => {
   try {
-    return (await corteStore().recent(Math.ceil(count * 2.5))).filter((c) => c.status === 'approved').slice(0, count)
+    // Drafts and blocked ones come in between (up to nine cortes a day): asking for one still looks at the last dozen.
+    return (await corteStore().recent(Math.max(12, Math.ceil(count * 2.5)))).filter((c) => c.status === 'approved').slice(0, count)
   } catch (error) {
     console.error('[cortes] store unavailable', { message: String(error) })
     return []
