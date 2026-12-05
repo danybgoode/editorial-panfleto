@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyEdits, candidates, compose, dueSlot, feedPosts, settle, hasBannedWord, listNames, looksSpanish, pickAlcance, pickHeadlines,
-  strayNumbers, stamp, xLength, type CorteItem,
+  strayNumbers, stamp, toItem, toldBy, xLength, type CorteItem,
 } from '@/lib/cortes/plan'
 import { corteStore, isCorteId } from '@/lib/cortes/store'
 import { decisionMessage, reviewKey, validReviewKey } from '@/lib/cortes/telegram'
@@ -143,6 +143,25 @@ describe('the headline engine', () => {
     expect(isNews('Chocolate caliente: El secreto para conseguir una espuma abundante')).toBe(false)
     expect(isNews('9to5Mac Daily: December 4, 2026 – Apple’s agentic plans')).toBe(false)
     expect(isNews('Dan prisión preventiva a Alcaldesa de Valle de Bravo')).toBe(true)
+  })
+})
+
+describe('a story told once', () => {
+  const bolton = story('John Bolton sentenced to six months in prison for mishandling classified information', [['NYT', 'nytimes.com'], ['FT', 'ft.com'], ['The Guardian', 'theguardian.com']])
+  const spanish = { ...toItem(bolton), title: 'John Bolton, condenado a seis meses de prisión por manejo indebido de documentos' }
+  const told = compose({ at: '2026-12-03 14:30', base: BASE, createdAt: NOW - 600_000, items: [spanish], kind: 'alcance', writtenBy: 'model' })
+
+  it('is recognised after its headline was put in Spanish, also when another outlet leads it', () => {
+    expect(pickAlcance(edition([bolton]), [], NOW)?.url).toBe(bolton.url)
+    expect(pickAlcance(edition([bolton]), toldBy([told]), NOW)).toBeUndefined()
+    expect(pickAlcance(edition([{ ...bolton, url: 'https://ft.com/b' }]), toldBy([told]), NOW)).toBeUndefined()
+    expect(candidates(edition([bolton]), toldBy([told]))).toEqual([])
+  })
+
+  it('never reaches the networks twice, even if it was drafted twice', () => {
+    const again = compose({ at: '2026-12-03 14:50', base: BASE, createdAt: NOW, items: [spanish], kind: 'alcance', writtenBy: 'model' })
+    const yes = [again, told].map((corte) => ({ ...corte, status: 'approved' as const }))
+    expect(feedPosts(yes, BASE, NOW).map((post) => post.id)).toEqual([told.id])
   })
 })
 
