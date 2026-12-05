@@ -14,6 +14,8 @@ const storyHref = (story: EditionStory, base: EditionBase) => (story.id ? articl
 export const conversationTitle = (scope?: string) =>
   scope ? `La conversación en ${scope}` : 'Donde está la conversación'
 
+export const readTitle = (scope?: string) => (scope ? `Lo más leído en ${scope}` : 'Lo más leído en Panfleto')
+
 export const agreementTitle = (base: EditionBase, scope?: string) =>
   `${base === '/edicion' ? 'Coinciden varios medios' : 'Coinciden tus medios'}${scope ? ` en ${scope}` : ''}`
 
@@ -39,8 +41,8 @@ export function RailList({
   title,
 }: {
   base: EditionBase
-  kind: 'agreement' | 'conversation'
-  stories: EditionStory[]
+  kind: 'agreement' | 'conversation' | 'read'
+  stories: Array<EditionStory & { reads?: number }>
   title: string
 }) {
   if (stories.length === 0) return null
@@ -58,7 +60,12 @@ export function RailList({
                 {story.title}
               </Link>
               <p className="editorial-byline">
-                {kind === 'conversation' ? (
+                {kind === 'read' ? (
+                  <>
+                    <SourceByline base={base} feedId={story.feedId} feedTitle={story.feedTitle} />
+                    {story.reads ? <span>{story.reads} lecturas</span> : null}
+                  </>
+                ) : kind === 'conversation' ? (
                   <>
                     <SourceByline base={base} feedId={story.feedId} feedTitle={story.feedTitle} />
                     <span>{commentsLabel(story)}</span>

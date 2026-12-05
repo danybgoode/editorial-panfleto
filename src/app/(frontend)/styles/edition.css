@@ -1231,3 +1231,8 @@
 .source-byline {
   overflow-wrap: anywhere;
 }
+
+/* A source page's rail stacks the day's signals above the other sources. */
+.source-view__rail .story-rail {
+  margin-bottom: 1.5rem;
+}

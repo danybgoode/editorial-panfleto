@@ -19,7 +19,7 @@ export default async function CortesPage() {
       <header className="front-context">
         <p>Los cortes</p>
         <h1>{latest ? `${corteName(latest)}, ${longDate(latest.at.slice(0, 10))}` : 'Tres veces al día, lo que publicó cada medio.'}</h1>
-        <p>La matutina a las 7:10, La sobremesa a las 15:10 y El cierre a las 21:10. Cada historia dice quién la publicó.</p>
+        <p>La matutina a las 7:10, La sobremesa a las 15:10 y El cierre a las 21:10; a las 13:10 y a las 18:10, lo mejor de una sección. Cada historia dice quién la publicó.</p>
       </header>
       {latest ? (
         <CorteStories corte={latest} />

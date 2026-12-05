@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import React from 'react'
 
+import { RailList } from '@/components/Edition/Rails'
 import { SourceEntries } from '@/components/Editorial/EntryList'
 import { formatAge, sourceHref } from '@/components/Editorial/StoryCard'
 import { StoryImage } from '@/components/Editorial/StoryImage'
@@ -18,6 +19,9 @@ import {
 import { isUnauthorizedError } from '@/lib/personalized/reader'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
+import { loadPersonalizedEdition } from '@/lib/personalized/load'
+import type { EditionStory } from '@/lib/personalized/ranking'
+import { loadReads, mostRead } from '@/lib/reads'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -86,6 +90,27 @@ function LeadEntry({ entry, now }: { entry: ListedEntry; now: number }) {
   )
 }
 
+// What the reader's edition says about this source today: stories it shares with other outlets, and its most
+// read. Optional: a failure leaves the rail out, never the page.
+async function loadSignals(cookieValue: string | undefined, feedId: number) {
+  try {
+    const now = Date.now()
+    const [loaded, reads] = await Promise.all([loadPersonalizedEdition(cookieValue, { now }), loadReads(now)])
+    const edition = loaded?.edition
+    if (!edition) return { agreement: [], read: [] }
+    const fromHere = (story: EditionStory) =>
+      story.feedId === feedId || (story.sourceFeeds || []).some((source) => source.feedId === feedId)
+    const seen = new Set<string>()
+    const agreement = [...(edition.corroborated || []), ...edition.front, ...edition.sections.flatMap((s) => s.stories)]
+      .filter((story) => story.sources.length > 1 && fromHere(story))
+      .filter((story) => (seen.has(story.url) ? false : (seen.add(story.url), true)))
+      .slice(0, 5)
+    return { agreement, read: mostRead(edition, reads, { where: fromHere }) }
+  } catch {
+    return { agreement: [], read: [] }
+  }
+}
+
 export default async function SourcePage({ params, searchParams }: PageProps) {
   const cookieValue = (await cookies()).get(SESSION_COOKIE)?.value
   const reader = resolvePersonalizedReader(cookieValue)
@@ -95,7 +120,7 @@ export default async function SourcePage({ params, searchParams }: PageProps) {
   if (!Number.isInteger(feedId) || feedId <= 0) notFound()
   const unreadOnly = (await searchParams).estado === 'sin-leer'
 
-  const loaded = await loadSource(reader.key, feedId, unreadOnly)
+  const [loaded, signals] = await Promise.all([loadSource(reader.key, feedId, unreadOnly), loadSignals(cookieValue, feedId)])
   if (loaded.failure === 'missing') notFound()
   if (loaded.failure === 'rejected') redirect('/tu-edicion/salir')
   if (loaded.failure === 'unavailable') {
@@ -215,21 +240,27 @@ export default async function SourcePage({ params, searchParams }: PageProps) {
           )}
         </div>
 
-        {others.length > 0 && (
-          <aside aria-label={`Otras fuentes en ${feed.category}`} className="source-view__rail">
-            <h2 className="rail-title">Otras fuentes en {feed.category}</h2>
-            <ul>
-              {others.map((other) => (
-                <li key={other.id}>
-                  <Link href={sourceHref(other.id)} prefetch={false}>
-                    {other.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link className="rail-more" href="/tu-edicion/fuentes">
-              Todas tus fuentes →
-            </Link>
+        {(others.length > 0 || signals.agreement.length > 0 || signals.read.length > 0) && (
+          <aside aria-label={`Más sobre ${feed.title}`} className="source-view__rail">
+            <RailList base="/tu-edicion" kind="agreement" stories={signals.agreement} title={`Coinciden con ${feed.title}`} />
+            <RailList base="/tu-edicion" kind="read" stories={signals.read} title={`Lo más leído de ${feed.title}`} />
+            {others.length > 0 && (
+              <>
+                <h2 className="rail-title">Otras fuentes en {feed.category}</h2>
+                <ul>
+                  {others.map((other) => (
+                    <li key={other.id}>
+                      <Link href={sourceHref(other.id)} prefetch={false}>
+                        {other.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link className="rail-more" href="/tu-edicion/fuentes">
+                  Todas tus fuentes →
+                </Link>
+              </>
+            )}
           </aside>
         )}
       </div>

@@ -9,6 +9,7 @@ import { formatAge } from '@/components/Editorial/StoryCard'
 import { corteName } from '@/lib/cortes/plan'
 import { publishedCortes } from '@/lib/cortes/store'
 import { loadHouseEdition } from '@/lib/house/edition'
+import { loadReads, mostRead } from '@/lib/reads'
 import type { EditionResult } from '@/lib/personalized/edition'
 import type { Article } from '@/payload-types'
 import { formatEditorialDate } from '@/utilities/editorial'
@@ -57,9 +58,9 @@ async function loadHouse(now: number): Promise<EditionResult | null> {
 // Loading lives outside the component: it reads the clock and may schedule the stale edition's refresh.
 async function loadPage() {
   const now = Date.now()
-  const [newsroom, house, [corte]] = await Promise.all([loadNewsroom(), loadHouse(now), publishedCortes(1)])
+  const [newsroom, house, [corte], reads] = await Promise.all([loadNewsroom(), loadHouse(now), publishedCortes(1), loadReads(now)])
   // Yesterday's is in the archive, not on today's front page.
-  return { corte: corte && now - corte.createdAt < 14 * 3_600_000 ? corte : null, house, newsroom, now }
+  return { corte: corte && now - corte.createdAt < 14 * 3_600_000 ? corte : null, house, newsroom, now, reads }
 }
 
 // Who publishes this, in the form search engines and assistants read.
@@ -89,7 +90,7 @@ const publisherJsonLd = () => {
 }
 
 export default async function HomePage() {
-  const { corte, house, newsroom, now } = await loadPage()
+  const { corte, house, newsroom, now, reads } = await loadPage()
   const edition = house?.edition
 
   return (
@@ -130,7 +131,7 @@ export default async function HomePage() {
       )}
 
       {edition && edition.front.length > 0 ? (
-        <EditionFront base="/edicion" edition={edition} now={now} />
+        <EditionFront base="/edicion" edition={edition} now={now} read={mostRead(edition, reads)} />
       ) : (
         newsroom.length === 0 && (
           <section className="empty-state ep-container">

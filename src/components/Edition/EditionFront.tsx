@@ -6,7 +6,7 @@ import type { Edition, EditionStory } from '@/lib/personalized/ranking'
 import { sectionHref } from '@/lib/taxonomy'
 import { cn } from '@/utilities/ui'
 
-import { AgreementBand, conversationTitle, RailList } from './Rails'
+import { AgreementBand, conversationTitle, RailList, readTitle } from './Rails'
 
 // The edition's newspaper layout: lead, side stories, the conversation rail, the agreement band and
 // the category sections. Shared by the reader's own edition (/tu-edicion) and the house edition on the
@@ -113,10 +113,13 @@ export function EditionFront({
   base,
   edition,
   now,
+  read = [],
 }: {
   base: EditionBase
   edition: Edition
   now: number
+  // The most-read stories (lib/reads.ts), shown under the conversation in the rail.
+  read?: EditionStory[]
 }) {
   const [lead, ...rest] = edition.front
   const left = rest.slice(0, SIDE_STORIES)
@@ -134,7 +137,7 @@ export function EditionFront({
     <>
     <section
       aria-label="Portada"
-      className={cn('edition-top ep-container', discussed.length > 0 && 'edition-top--rail')}
+      className={cn('edition-top ep-container', (discussed.length > 0 || read.length > 0) && 'edition-top--rail')}
     >
       <div className="edition-top__lead">
         <StoryCard base={base} now={now} story={lead} variant="lead" />
@@ -146,8 +149,9 @@ export function EditionFront({
           ))}
         </div>
       )}
-      {discussed.length > 0 && (
-        <aside aria-label={conversationTitle()} className="edition-top__rail">
+      {(discussed.length > 0 || read.length > 0) && (
+        <aside aria-label="Señales del día" className="edition-top__rail">
+          <RailList base={base} kind="read" stories={read} title={readTitle()} />
           <RailList base={base} kind="conversation" stories={discussed} title={conversationTitle()} />
         </aside>
       )}

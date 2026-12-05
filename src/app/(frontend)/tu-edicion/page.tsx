@@ -14,6 +14,7 @@ import { formatAge } from '@/components/Editorial/StoryCard'
 import { DAY_MS, ReaderTokenRejected, ReaderUnavailable } from '@/lib/personalized/edition'
 import { loadHouseCatalog, type CatalogCategory } from '@/lib/house/catalog'
 import { catalogOverlap, houseBandStories, parseHouseLayer } from '@/lib/house/layer'
+import { loadReads, mostRead } from '@/lib/reads'
 import { MinifluxRequestError, minifluxFetchAs, type MinifluxFeed } from '@/lib/miniflux/client'
 import { HOUSE_LAYER_COOKIE, loadHouseEdition } from '@/lib/house/edition'
 import { loadSuggestion } from '@/lib/house/suggestions'
@@ -112,6 +113,7 @@ async function loadPageWithHouse(cookieValue: string | undefined, reader: { key:
     loadHouse(now),
     loadNewSources(reader, catalog),
     loadOverlap(reader, catalog),
+    loadReads(now),
   ])
 }
 
@@ -127,7 +129,7 @@ export default async function PersonalizedEditionPage({
 
   const { bienvenida, fuentes } = await searchParams
   const houseMode = parseHouseLayer(cookieStore.get(HOUSE_LAYER_COOKIE)?.value)
-  const [{ failure, loaded, now }, house, suggestion, overlap] = await loadPageWithHouse(cookieValue, reader)
+  const [{ failure, loaded, now }, house, suggestion, overlap, reads] = await loadPageWithHouse(cookieValue, reader)
   if (failure === 'rejected') redirect('/tu-edicion/salir')
 
   const edition = loaded?.edition
@@ -185,7 +187,7 @@ export default async function PersonalizedEditionPage({
       ) : (
         <>
           <HouseBand hide={setHouseLayer} now={now} stories={houseStories} />
-          <EditionFront base="/tu-edicion" edition={edition} now={now} />
+          <EditionFront base="/tu-edicion" edition={edition} now={now} read={mostRead(edition, reads)} />
           {houseMode === 'off' && (
             <form action={setHouseLayer} className="ep-container house-band__restore">
               <input name="show" type="hidden" value="1" />
