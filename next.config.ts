@@ -61,10 +61,10 @@ const nextConfig: NextConfig = {
   },
   // The share card reads its font from disk; tracing does not see a path built at runtime.
   outputFileTracingIncludes: {
-    '/edicion/**': ['./src/assets/fonts/*.ttf'],
+    '/edicion/**': ['./src/assets/fonts/*.ttf', './src/assets/seasonal/*.png'],
     // The cards and reels read the font from disk; reels also run the ffmpeg binary ffmpeg-static downloads (its real path: pnpm's
     // node_modules/ffmpeg-static is a symlink, and Vercel refuses a function with a symlinked directory in it).
-    '/cortes/**': ['./src/assets/fonts/*.ttf', './node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg'],
+    '/cortes/**': ['./src/assets/fonts/*.ttf', './src/assets/seasonal/*.png', './node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg'],
   },
   // ffmpeg-static finds its binary next to its own file; bundled, it would look in the wrong place.
   serverExternalPackages: ['ffmpeg-static'],

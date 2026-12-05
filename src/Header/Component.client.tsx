@@ -16,6 +16,8 @@ interface HeaderClientProps {
   data: Header
   dateLabel: string
   dateTime: string
+  // The season's Panflo beside the wordmark (lib/season.ts); null out of season.
+  mark: null | string
   sections: Section[]
   showEditionLink: boolean
 }
@@ -28,6 +30,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   data,
   dateLabel,
   dateTime,
+  mark,
   sections,
   showEditionLink,
 }) => {
@@ -131,6 +134,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
           </time>
         </div>
         <Link className="site-wordmark" href={LINKS.portada}>
+          {mark && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt="" className="site-wordmark__mark" height={192} src={mark} width={192} />
+          )}
           {siteName}
         </Link>
         <div className="masthead__end">

@@ -62,6 +62,26 @@
   transition: font-size 140ms ease;
 }
 
+/* The season's Panflo, sized by the wordmark beside it; gone when the header is compact or the phone narrow. */
+.site-wordmark__mark {
+  display: none;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.2em;
+  border-radius: 999px;
+  vertical-align: -0.14em;
+}
+
+@media (width >= 40rem) {
+  .site-wordmark__mark {
+    display: inline-block;
+  }
+}
+
+.site-header.is-compact .site-wordmark__mark {
+  display: none;
+}
+
 .site-header.is-compact .masthead {
   padding-block: 0.3rem;
 }
