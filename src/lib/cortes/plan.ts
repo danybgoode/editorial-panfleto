@@ -15,6 +15,8 @@ export type Kind = 'alcance' | 'cierre' | 'matutina' | 'seccion' | 'sobremesa'
 export type Outlet = { feedId: number; name: string }
 export type CorteItem = {
   entryId?: number
+  // The headline as published: the title may be a Spanish rewrite, which no longer matches its own source.
+  original?: string
   outlets: Outlet[]
   sourceName: string
   sourceUrl: string
@@ -158,10 +160,18 @@ export const sameStory = (a: string, b: string) => {
   return shared >= 3 || (shared >= 2 && Math.min(left.size, titleTokens(b).size) <= 4)
 }
 
+// What these cortes already told, in every form a story can be recognised by: its headline as we wrote it, as it was
+// published, and its address. Comparing only our Spanish rewrite with an English original told one story three times.
+export const toldBy = (cortes: Corte[]) =>
+  cortes.flatMap((corte) => corte.items.flatMap((item) => [item.title, item.sourceUrl, ...(item.original ? [item.original] : [])]))
+export const wasTold = (told: string[], story: { title: string; url: string }) =>
+  told.some((text) => (/^https?:/.test(text) ? text === story.url : sameStory(text, story.title)))
+
 const cleanTitle = (title: string) => title.replace(/\s+/g, ' ').trim().replace(/\.$/, '')
 
 export const toItem = (story: EditionStory, title?: string): CorteItem => ({
   entryId: story.id,
+  original: story.title,
   outlets: outletsOf(story),
   sourceName: outletName(story.feedTitle),
   sourceUrl: story.url,
@@ -173,7 +183,7 @@ export const toItem = (story: EditionStory, title?: string): CorteItem => ({
 export const candidates = (edition: Edition, told: string[], limit = 45) =>
   allStories(edition)
     .filter((story) => /^https?:\/\//.test(story.url) && outletsOf(story).length > 0)
-    .filter((story) => !told.some((title) => sameStory(title, story.title)))
+    .filter((story) => !wasTold(told, story))
     .slice(0, limit)
 
 // The deterministic choice: published headlines through the engine (headline.ts), in their own language (owner,
@@ -216,7 +226,7 @@ export const pickAlcance = (edition: Edition, told: string[], now: number) =>
   allStories(edition)
     .filter((story) => outletsOf(story).length >= ALCANCE_MIN_OUTLETS)
     .filter((story) => now - new Date(story.publishedAt).getTime() <= ALCANCE_MAX_AGE_MS)
-    .filter((story) => !told.some((title) => sameStory(title, story.title)))
+    .filter((story) => !wasTold(told, story))
     .sort((a, b) => outletsOf(b).length - outletsOf(a).length || b.score - a.score)[0]
 
 // --- the section of the day ----------------------------------------------------------------------------------
@@ -432,9 +442,17 @@ export const instagramImages = (corte: Corte, base: string) =>
         alt: `${corteName(corte)}: ${corte.items.map((item) => item.title).join('. ')}`.slice(0, 900),
         url: `${base}/cortes/${corte.id}/instagram.jpg`,
       }]
+// Last guard before the networks: an Alcance whose story an earlier corte (not a blocked one) already told stays home.
+const repeats = (corte: Corte, all: Corte[]) =>
+  corte.kind === 'alcance' &&
+  wasTold(
+    toldBy(all.filter((c) => c.id !== corte.id && c.status !== 'rejected' && c.createdAt < corte.createdAt && corte.createdAt - c.createdAt < FEED_DAY_MS)),
+    { title: corte.items[0].original || corte.items[0].title, url: corte.items[0].sourceUrl },
+  )
 export const feedPosts = (cortes: Corte[], base: string, now: number) =>
   cortes
     .filter((corte) => corte.status === 'approved' && now - corte.createdAt < FEED_DAY_MS)
+    .filter((corte) => !repeats(corte, cortes))
     .map((corte) => ({
       at: corte.at,
       channels: {

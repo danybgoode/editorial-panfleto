@@ -3,7 +3,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 
 import {
   ALCANCE_MAX_PER_DAY, candidates, compose, corteName, dueSlot, hasBannedWord, inAlcanceHours, LEAD_MS, localStamp, pickAlcance,
-  pickHeadlines, pickSection, SLOTS, slotId, stamp, toItem, type Corte,
+  pickHeadlines, pickSection, SLOTS, slotId, stamp, toItem, toldBy, type Corte,
 } from './plan'
 import { addWantedSources, WANTED_FLAG } from './sources'
 import { corteStore } from './store'
@@ -57,7 +57,7 @@ export const tick = async (now: number): Promise<string> => {
   const { day, time } = localStamp(now)
   // Enough history to know which sections had their turn in the last few days.
   const recent = await store.recent(40)
-  const told = recent.filter((c) => now - c.createdAt < 20 * 3_600_000).flatMap((c) => c.items.map((i) => i.title))
+  const told = toldBy(recent.filter((c) => now - c.createdAt < 20 * 3_600_000))
   const due = dueSlot(now)
   const missed = SLOTS.find(
     (s) =>
