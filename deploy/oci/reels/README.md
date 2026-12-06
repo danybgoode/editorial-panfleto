@@ -35,10 +35,13 @@ files of their own. A failure exits 1, which fails the unit, which the watchdog 
 1. Pick a secret: `openssl rand -hex 32`. Put it in the password manager.
 2. Vercel (production): add `REELS_JOB_SECRET` with that value and redeploy.
 3. VM: `sudo install -d -o ubuntu -g ubuntu /opt/panfleto-reels` and write `/opt/panfleto-reels/reels.env` (mode 0600):
-   `REELS_JOB_SECRET=<the secret>`. The env backup (`edge-env-backup`) should cover this file.
+   `REELS_JOB_SECRET=<the secret>`.
 4. Merge to `main`; wait for the `reels-image` workflow. The image is private on GHCR: give the VM's `ghcr.io` login
    (ubuntu's, read:packages) access to `editorial-panfleto-reels`, or make the package public (it holds no secret).
 5. `./deploy/oci/reels/release.sh`. It refuses a dirty folder or failing tests, and the VM refuses an image whose check
    fails; the previous image keeps running.
+
+6. Then, and not before, add `[panfleto-reels]="/opt/panfleto-reels/reels.env"` to oracle-edge's `host/env-backup.sh`:
+   it refuses to write any backup while a listed file is missing, so listing it earlier fails the nightly backup.
 
 Logs: `journalctl -u panfleto-reels -n 50`. Run once now: `sudo systemctl start panfleto-reels`.
