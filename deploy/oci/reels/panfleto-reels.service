@@ -1,0 +1,17 @@
+[Unit]
+Description=panfleto-reels: render the cortes' reels for panfleto.com.mx (/opt/panfleto-reels)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+EnvironmentFile=/opt/panfleto-reels/image.env
+# One reel at a time, capped at one of the box's two CPUs and 768 MB (a render peaks in the low hundreds of MB).
+# Read-only, no capabilities, its only writable place a small tmpfs; the env file holds only REELS_JOB_SECRET.
+ExecStart=/usr/bin/docker run --rm --pull=never --name panfleto-reels \
+  --cpus=1 --memory=768m --memory-swap=768m --pids-limit=64 \
+  --read-only --tmpfs /tmp:rw,size=256m --cap-drop=ALL --security-opt=no-new-privileges \
+  --env-file /opt/panfleto-reels/reels.env ${REELS_IMAGE}
+TimeoutStartSec=20min
+Nice=10

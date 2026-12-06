@@ -4,16 +4,16 @@ import { feedPosts } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { tellDecision } from '@/lib/cortes/telegram'
 import { tick } from '@/lib/cortes/tick'
-import { renderNextReel } from '@/lib/reels/pipeline'
 import { getServerSideURL } from '@/utilities/getURL'
 
 // What feeder queues in Buffer (format: feeder/plan.py, a live campaign): cortes the owner said yes to, and drafts
 // nobody blocked before their deadline (settled here, so the visit that closes the window takes them). Its visit every
 // ten minutes is also the writer's clock, after the answer is sent. A store that is down is a 503, never an empty list.
+// Reels are no longer made here: the VM asks /cortes/reels/next (lib/reels/pipeline.ts).
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET(request: Request) {
+export async function GET() {
   const now = Date.now()
   after(async () => {
     try {
@@ -21,16 +21,6 @@ export async function GET(request: Request) {
       if (outcome !== 'too soon') console.info('[cortes]', outcome)
     } catch (error) {
       console.error('[cortes] tick failed', { message: String(error) })
-    }
-  })
-  // Then a reel, if one is due (lib/reels): rendered a visit or two before the corte goes out.
-  after(async () => {
-    try {
-      const store = corteStore()
-      const outcome = await renderNextReel(store, await store.recent(16), now)
-      if (outcome !== 'nothing to render') console.info('[reels]', outcome)
-    } catch (error) {
-      console.error('[reels] render failed', { message: String(error) })
     }
   })
   try {

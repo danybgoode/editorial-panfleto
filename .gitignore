@@ -27,3 +27,4 @@ node_modules/
 .env*.local
 # Strategy files are the maker's own. To commit them, change the next line to !Roadmap/00-strategy/
 Roadmap/00-strategy/
+__pycache__/
