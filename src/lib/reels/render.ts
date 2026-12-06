@@ -1,9 +1,3 @@
-import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-
-import ffmpegPath from 'ffmpeg-static'
 import sharp from 'sharp'
 
 import { REEL } from './layers'
@@ -12,10 +6,13 @@ import type { Layer, Reel } from './templates'
 // A reel as Instagram wants it: 1080×1920, H.264 + AAC (a silent track), 30 fps, moov atom first. Kept small
 // (≈2–3 MB) because the site serves it through a function, whose responses stop at 4.5 MB.
 //
+// The recipe lives here; ffmpeg runs on the VM (pipeline.ts, deploy/oci/reels), not in a function.
+//
 // Memory: ffmpeg decodes every looped layer for every frame, so each layer is trimmed to its content first (a
 // headline is ~900×400, not 1080×1920) and ffmpeg runs on two threads. Full-frame layers peaked at 1.6 GB and
 // the function was killed; trimmed ones stay in the low hundreds of MB.
 const FPS = 30
+export const OUTPUT_FILE = 'reel.mp4'
 const FADE = 0.45
 
 const hex = (value: string) => value.replace(/^#/, '0x')
@@ -71,39 +68,10 @@ export const ffmpegArgs = (reel: Reel, layerFiles: string[], out: string) => {
   ]
 }
 
-const run = (args: string[]) =>
-  new Promise<void>((resolve, reject) => {
-    if (!ffmpegPath) return reject(new Error('ffmpeg-static has no binary for this platform'))
-    const child = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] })
-    let errors = ''
-    child.stderr.on('data', (chunk) => (errors = (errors + String(chunk)).slice(-2000)))
-    child.on('error', reject)
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}: ${errors}`))))
-  })
-
 // A layer without its transparent margin, and where it goes. Even sizes and offsets keep chroma aligned.
 export const trimLayer = async (item: Layer): Promise<Layer> => {
   const { data, info } = await sharp(item.png).trim({ threshold: 0 }).png().toBuffer({ resolveWithObject: true })
   const left = Math.max(0, -(info.trimOffsetLeft ?? 0))
   const top = Math.max(0, -(info.trimOffsetTop ?? 0))
   return { ...item, left: left - (left % 2), png: data, top: top - (top % 2) }
-}
-
-export const renderReel = async (reel: Reel): Promise<Buffer> => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'reel-'))
-  try {
-    const trimmed = { ...reel, layers: await Promise.all(reel.layers.map(trimLayer)) }
-    const files = await Promise.all(
-      trimmed.layers.map(async (item, index) => {
-        const file = path.join(dir, `layer-${index}.png`)
-        await writeFile(file, item.png)
-        return file
-      }),
-    )
-    const out = path.join(dir, 'reel.mp4')
-    await run(ffmpegArgs(trimmed, files, out))
-    return await readFile(out)
-  } finally {
-    await rm(dir, { force: true, recursive: true })
-  }
 }

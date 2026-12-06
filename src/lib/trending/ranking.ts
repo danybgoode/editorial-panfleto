@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 
 import type { Article } from '../../payload-types'
-import { getArticleViewCount, getArticleViewCounts } from './redis'
+import { getArticleViewCount, getArticleViewCounts } from './views'
 
 export const getArticleAgeHours = ({
   now = new Date(),

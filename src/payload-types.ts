@@ -374,7 +374,7 @@ export interface Article {
   featured?: boolean | null;
   breakingNews?: boolean | null;
   /**
-   * Boost or dampen this story in Redis-backed top-news ranking.
+   * Boost or dampen this story in the top-news ranking.
    */
   trendingMultiplier?: number | null;
   owner?: (number | null) | User;

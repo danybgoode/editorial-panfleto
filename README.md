@@ -27,8 +27,7 @@ Payload admin runs at `http://localhost:3000/admin`.
 - `NEXT_PUBLIC_SERVER_URL`: public app URL, no trailing slash.
 - `CRON_SECRET`: secret for scheduled jobs.
 - `QSTASH_TOKEN` or `UPSTASH_QSTASH_TOKEN`: Upstash QStash publish token for fan-out Miniflux sync jobs.
-- `UPSTASH_REDIS_REST_URL`: Upstash Redis REST endpoint for article view tracking.
-- `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis REST token with write access for article view tracking.
+- `REELS_JOB_SECRET`: 32+ random characters shared with the VM's reel job (`deploy/oci/reels`); it calls `/cortes/reels/*` with it.
 - `PREVIEW_SECRET`: secret for draft preview routes.
 - `MEDIA_STORAGE_PROVIDER`: `s3` in Vercel, or `local` for local development without object storage.
 - `NEXT_PUBLIC_MEDIA_DELIVERY`: use `payload` to render files through Payload's media route, or `direct` for public object-store URLs.
@@ -164,7 +163,25 @@ Payload REST API is available under `/api`. GraphQL and GraphQL Playground are e
 
 Server-side application code should use Payload's Local API via `getPayload({ config })`.
 
-Miniflux automation uses `/api/miniflux/cron-trigger` as the authenticated dispatcher and `/api/miniflux/sync-feed` as the single-mapping worker. Both expect `Authorization: Bearer $CRON_SECRET`. Article pages post to `/api/trending/view` after mount; the endpoint increments `news:views:YYYY-MM-DD` in Upstash Redis and the homepage reads those ZSETs with a time-decay ranking.
+Miniflux automation uses `/api/miniflux/cron-trigger` as the authenticated dispatcher and `/api/miniflux/sync-feed` as the single-mapping worker. Both expect `Authorization: Bearer $CRON_SECRET`. Article pages post to `/api/trending/view` after mount; the endpoint increments `news:views:YYYY-MM-DD` in `kv.counters` (Postgres) and the homepage reads those counts with a time-decay ranking.
+
+## Small data in Postgres (`kv` schema)
+
+Cortes, personalized editions, sign-in handoffs, locks and read counters live in Payload's own Postgres, in a schema
+of their own (`kv.entries`, `kv.counters`; migration `20261206_000000_kv_store`), not in `public`, so Payload's dev-mode
+schema push and Supabase's public API never see them. Until 6 Dec 2026 this was Upstash Redis; that database was
+suspended for its bandwidth. `scripts/kv-from-upstash.ts` copies the old cortes across once Upstash answers again.
+
+Public pages are static and regenerated in the background (`/` every 5 min, sections every 10, cortes every 2, house
+stories hourly). Keep it that way: nothing rendered for every visitor (the header, the footer, a public page) may read
+cookies or headers, or every page becomes per-visit again. A signed-in reader's own nav and sections come from
+`/tu-edicion/secciones` and `/tu-edicion/seccion/[slug]` (the proxy rewrites `/sections/*` there for them).
+
+## Reels on the VM
+
+Instagram reels are rendered by `deploy/oci/reels` on the `panfleto-prod` VM, not in a function: the site draws the
+layers and writes the ffmpeg recipe (`/cortes/reels/next`), the VM renders and sends the mp4 back
+(`PUT /cortes/reels/<id>`). See `deploy/oci/reels/README.md`.
 
 ## Vercel Deployment Checklist
 
@@ -176,7 +193,7 @@ Miniflux automation uses `/api/miniflux/cron-trigger` as the authenticated dispa
 - Add `NEXT_PUBLIC_SERVER_URL`.
 - Add `CRON_SECRET`.
 - Add `QSTASH_TOKEN` or `UPSTASH_QSTASH_TOKEN`.
-- Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+- Add `REELS_JOB_SECRET` (the same value goes in `/opt/panfleto-reels/reels.env` on the VM).
 - Add `PREVIEW_SECRET`.
 - Add the Cloudflare R2 / S3 environment variables listed above.
 - Add `RESEND_API_KEY` and `RESEND_FROM_ADDRESS` for transactional email.

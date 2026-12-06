@@ -27,6 +27,13 @@ describe('routeFor: where / and /lector really go', () => {
     expect(routeFor('/articles/x', { mode: 'lector', signedIn: true })).toBeNull()
   })
 
+  it('sends a signed-in reader to their own section, and leaves everyone else on the static page', () => {
+    expect(routeFor('/sections/tecnologia', { mode: 'portada', signedIn: true })).toBe('/tu-edicion/seccion/tecnologia')
+    expect(routeFor('/sections/tecnologia/', { mode: 'lector', signedIn: true })).toBe('/tu-edicion/seccion/tecnologia')
+    expect(routeFor('/sections/tecnologia', { mode: 'portada', signedIn: false })).toBeNull()
+    expect(routeFor('/sections/a/b', { mode: 'portada', signedIn: true })).toBeNull()
+  })
+
   it('an unknown mode value is Portada', () => {
     expect(readMode('lector')).toBe('lector')
     expect(readMode('LECTOR')).toBe('portada')

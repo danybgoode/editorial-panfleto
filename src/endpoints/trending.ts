@@ -2,7 +2,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 
 import { isAdminOrEditor } from '../access/roles'
 import { getArticleTrendingMetrics } from '../lib/trending/ranking'
-import { isTrendingRedisConfigured, trackArticleView } from '../lib/trending/redis'
+import { isTrendingStoreConfigured, trackArticleView } from '../lib/trending/views'
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, {
@@ -48,7 +48,7 @@ export const trendingEndpoints: Endpoint[] = [
 
         return json({
           ...metrics,
-          redisConfigured: isTrendingRedisConfigured(),
+          storeConfigured: isTrendingStoreConfigured(),
         })
       } catch (error) {
         const message =

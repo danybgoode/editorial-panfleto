@@ -1,5 +1,5 @@
 import { canonicalURL, type Edition, type EditionStory } from '@/lib/personalized/ranking'
-import { redisPipeline } from '@/lib/trending/redis'
+import { getCounters } from '@/lib/kv/counters'
 
 // "Lo más leído en Panfleto": first-party reads of edition stories. A story is counted by its canonical URL (the
 // same story has a different entry id in each reader's account), once per browser per day, by a beacon the
@@ -21,25 +21,14 @@ export const readId = (url: string) => {
 }
 
 export const recordRead = async (url: string, now = Date.now()) => {
-  const key = keyFor(dayOf(now))
-  await redisPipeline([
-    ['ZINCRBY', key, 1, readId(url)],
-    ['EXPIRE', key, TTL_SECONDS],
-  ])
+  await getCounters()?.incr(keyFor(dayOf(now)), readId(url), TTL_SECONDS)
 }
 
 // Reads over the last day and the one before (so a story read last night still counts this morning).
 export const loadReads = async (now = Date.now()): Promise<Map<string, number>> => {
   try {
-    const keys = [keyFor(dayOf(now)), keyFor(dayOf(now - 86_400_000))]
-    const results = await redisPipeline<Array<number | string>>(keys.map((key) => ['ZREVRANGE', key, 0, TOP - 1, 'WITHSCORES']))
-    const reads = new Map<string, number>()
-    for (const { result } of results) {
-      for (let i = 0; result && i < result.length; i += 2) {
-        reads.set(String(result[i]), (reads.get(String(result[i])) || 0) + Number(result[i + 1] || 0))
-      }
-    }
-    return reads
+    const counters = getCounters()
+    return counters ? await counters.top([keyFor(dayOf(now)), keyFor(dayOf(now - 86_400_000))], TOP) : new Map<string, number>()
   } catch (error) {
     console.error('[leido] reads unavailable', { message: String(error) })
     return new Map()

@@ -16,7 +16,7 @@ import { loadHouseCatalog, type CatalogCategory } from '@/lib/house/catalog'
 import { catalogOverlap, houseBandStories, parseHouseLayer } from '@/lib/house/layer'
 import { loadReads, mostRead } from '@/lib/reads'
 import { MinifluxRequestError, minifluxFetchAs, type MinifluxFeed } from '@/lib/miniflux/client'
-import { HOUSE_LAYER_COOKIE, loadHouseEdition } from '@/lib/house/edition'
+import { HOUSE_LAYER_COOKIE, loadCachedHouseEdition } from '@/lib/house/edition'
 import { loadSuggestion } from '@/lib/house/suggestions'
 import { getEditionStore } from '@/lib/personalized/store'
 import { loadPersonalizedEdition } from '@/lib/personalized/load'
@@ -31,11 +31,9 @@ export const fetchCache = 'force-no-store'
 
 // Loading lives outside the component: it reads the clock and may schedule the stale edition's refresh.
 // The house layer never blocks or breaks the reader's own edition.
-async function loadHouse(now: number) {
+async function loadHouse() {
   try {
-    const house = await loadHouseEdition(now)
-    if (house?.refresh) after(house.refresh)
-    return house?.edition ?? null
+    return (await loadCachedHouseEdition())?.edition ?? null
   } catch (error) {
     console.error('[tu-edicion] house layer failed', { message: String(error) })
     return null
@@ -110,7 +108,7 @@ async function loadPageWithHouse(cookieValue: string | undefined, reader: { key:
   const catalog = await loadCatalog()
   return Promise.all([
     loadPage(cookieValue),
-    loadHouse(now),
+    loadHouse(),
     loadNewSources(reader, catalog),
     loadOverlap(reader, catalog),
     loadReads(now),

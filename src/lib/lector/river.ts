@@ -78,5 +78,8 @@ export const routeFor = (
     return signedIn ? '/tu-edicion' : null
   }
   if (pathname === '/lector') return signedIn ? '/lector/tuyo' : null
+  // A section: the static house page for everyone else, the reader's own (dynamic) page for a signed-in reader.
+  const section = /^\/sections\/([^/]+)\/?$/.exec(pathname)
+  if (section && signedIn) return `/tu-edicion/seccion/${section[1]}`
   return null
 }

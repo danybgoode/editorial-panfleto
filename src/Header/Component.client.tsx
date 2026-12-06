@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react'
 
 import type { Header, Section } from '@/payload-types'
 import { siteName } from '@/utilities/editorial'
+import { sectionsFromEditionCategories } from '@/utilities/editionSections'
 
 import { AccountPanel, MenuPanel } from './Nav/Panels'
 import { SectionStrip } from './Nav/SectionStrip'
@@ -24,6 +25,14 @@ interface HeaderClientProps {
 
 type Panel = 'account' | 'menu' | null
 
+// A signed-in reader's own sections, asked once per page load (the server renders the house edition's for everyone).
+let ownSections: null | Promise<Section[]> = null
+const loadOwnSections = () =>
+  (ownSections ??= fetch('/tu-edicion/secciones', { credentials: 'same-origin' })
+    .then((response) => (response.ok ? response.json() : { categories: [] }))
+    .then((body: { categories?: string[] }) => sectionsFromEditionCategories(body.categories ?? []))
+    .catch(() => []))
+
 // One row for identity and tools (menu · wordmark · search, account), one scrollable strip for where to read.
 // Everything about the account lives in one panel; the full index in the other. Only one is open at a time.
 export const HeaderClient: React.FC<HeaderClientProps> = ({
@@ -31,9 +40,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   dateLabel,
   dateTime,
   mark,
-  sections,
+  sections: houseSections,
   showEditionLink,
 }) => {
+  const [sections, setSections] = useState<Section[]>(houseSections)
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
   const [compact, setCompact] = useState(false)
@@ -51,6 +61,15 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     setSignedIn(readCookie(SIGNED_IN_HINT) === '1')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
+
+  useEffect(() => {
+    if (!signedIn) return setSections(houseSections)
+    let live = true
+    loadOwnSections().then((own) => live && own.length > 0 && setSections(own))
+    return () => {
+      live = false
+    }
+  }, [signedIn, houseSections])
 
   useEffect(() => {
     if (headerTheme && headerTheme !== theme) setTheme(headerTheme)

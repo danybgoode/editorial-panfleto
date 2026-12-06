@@ -1,0 +1,10 @@
+[Unit]
+Description=panfleto-reels every 10 minutes (a reel is due soon after its corte is drafted)
+
+[Timer]
+# :04, :14, … away from the :00 crowd and from feeder (:07/10), whose visit is what drafts the cortes.
+OnCalendar=*-*-* *:04/10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

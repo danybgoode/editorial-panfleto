@@ -7,7 +7,7 @@ type Metrics = {
   ageHours: number
   multiplier: number
   rawViews24h: number
-  redisConfigured: boolean
+  storeConfigured: boolean
   score: number
   viewsUsedForRank: number
 }
@@ -101,7 +101,7 @@ export const TrendingMetricsPanel: React.FC = () => {
     >
       <h3 style={{ fontSize: '1rem', margin: '0 0 0.35rem' }}>Trending score</h3>
       <p style={{ color: 'var(--theme-elevation-600)', fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
-        Redis-backed ranking inputs for this article.
+        Ranking inputs for this article.
       </p>
 
       {!id && <MetricRow label="Status" value="Save this article before metrics are available." />}
@@ -110,8 +110,8 @@ export const TrendingMetricsPanel: React.FC = () => {
 
       {metrics && !isLoading && !error && (
         <>
-          {!metrics.redisConfigured && (
-            <MetricRow label="Status" value="Redis is not configured in this environment." />
+          {!metrics.storeConfigured && (
+            <MetricRow label="Status" value="The view counter has no database in this environment." />
           )}
           <MetricRow label="Raw page views (24h)" value={formatViews(metrics.rawViews24h)} />
           <MetricRow label="Views used for rank" value={formatViews(metrics.viewsUsedForRank)} />

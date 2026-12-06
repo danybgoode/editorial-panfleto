@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { after } from 'next/server'
 import React from 'react'
 
 import { EditionFront } from '@/components/Edition/EditionFront'
@@ -9,9 +8,8 @@ import { ArticleCard } from '@/components/Editorial/ArticleCard'
 import { formatAge } from '@/components/Editorial/StoryCard'
 import { corteName } from '@/lib/cortes/plan'
 import { publishedCortes } from '@/lib/cortes/store'
-import { loadHouseEdition } from '@/lib/house/edition'
+import { loadCachedHouseEdition, type CachedHouseEdition } from '@/lib/house/edition'
 import { loadReads, mostRead } from '@/lib/reads'
-import type { EditionResult } from '@/lib/personalized/edition'
 import type { Article } from '@/payload-types'
 import { formatEditorialDate } from '@/utilities/editorial'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -45,21 +43,19 @@ async function loadNewsroom(): Promise<Article[]> {
   }
 }
 
-async function loadHouse(now: number): Promise<EditionResult | null> {
+async function loadHouse(): Promise<CachedHouseEdition | null> {
   try {
-    const loaded = await loadHouseEdition(now)
-    if (loaded?.refresh) after(loaded.refresh)
-    return loaded
+    return await loadCachedHouseEdition()
   } catch (error) {
     console.error('[portada] house edition failed', { message: String(error) })
     return null
   }
 }
 
-// Loading lives outside the component: it reads the clock and may schedule the stale edition's refresh.
+// Loading lives outside the component: it reads the clock.
 async function loadPage() {
   const now = Date.now()
-  const [newsroom, house, [corte], reads] = await Promise.all([loadNewsroom(), loadHouse(now), publishedCortes(1), loadReads(now)])
+  const [newsroom, house, [corte], reads] = await Promise.all([loadNewsroom(), loadHouse(), publishedCortes(1), loadReads(now)])
   // Yesterday's is in the archive, not on today's front page.
   return { corte: corte && now - corte.createdAt < 14 * 3_600_000 ? corte : null, house, newsroom, now, reads }
 }

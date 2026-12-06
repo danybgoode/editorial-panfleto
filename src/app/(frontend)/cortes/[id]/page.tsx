@@ -9,7 +9,12 @@ import { longDate, corteName } from '@/lib/cortes/plan'
 import { corteStore } from '@/lib/cortes/store'
 import { getServerSideURL } from '@/utilities/getURL'
 
-export const dynamic = 'force-dynamic'
+// Approved cortes only, so the page can be shared by everyone for a couple of minutes (6 Dec 2026: rendered per visit
+// before). A corte asked for while still a draft is a 404 for at most that long once approved; its posts go out later.
+export const revalidate = 120
+// None built ahead: each page is rendered on its first visit, then served from the cache until it revalidates. Without
+// this, a dynamic segment renders on every request whatever `revalidate` says.
+export const generateStaticParams = async () => []
 
 type PageProps = { params: Promise<{ id: string }> }
 
