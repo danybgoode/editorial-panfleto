@@ -14,9 +14,9 @@ import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 // the discussion. Read with the house key, so only entries from the redacción's sources resolve. Cached for
 // an hour per story.
 export const revalidate = 3600
-// None built ahead: each page is rendered on its first visit, then served from the cache until it revalidates. Without
-// this, a dynamic segment renders on every request whatever `revalidate` says.
-export const generateStaticParams = async () => []
+// Rendered per request, as before 6 Dec 2026: the story comes from Miniflux and the publisher's page with no-store
+// fetches, which fail a static render (made static that day, every story answered 500). Caching these pages needs
+// those fetches cached first.
 
 type PageProps = { params: Promise<{ id: string }> }
 
