@@ -172,8 +172,10 @@ of their own (`kv.entries`, `kv.counters`; migration `20261206_000000_kv_store`)
 schema push and Supabase's public API never see them. Until 6 Dec 2026 this was Upstash Redis; that database was
 suspended for its bandwidth. `scripts/kv-from-upstash.ts` copies the old cortes across once Upstash answers again.
 
-Public pages are static and regenerated in the background (`/` every 5 min, sections every 10, cortes every 2, house
-stories hourly). Keep it that way: nothing rendered for every visitor (the header, the footer, a public page) may read
+Public pages are static and regenerated in the background (`/` every 5 min, sections every 10, cortes every 2). House
+stories (`/edicion/articulo/[id]`) still render per request: they fetch Miniflux and the publisher with `no-store`,
+which fails a static render (every story answered 500 for an hour on 6 Dec 2026); caching them needs those fetches
+cached first. Keep it that way: nothing rendered for every visitor (the header, the footer, a public page) may read
 cookies or headers, or every page becomes per-visit again. A signed-in reader's own nav and sections come from
 `/tu-edicion/secciones` and `/tu-edicion/seccion/[slug]` (the proxy rewrites `/sections/*` there for them).
 
