@@ -44,4 +44,18 @@ files of their own. A failure exits 1, which fails the unit, which the watchdog 
 6. Then, and not before, add `[panfleto-reels]="/opt/panfleto-reels/reels.env"` to oracle-edge's `host/env-backup.sh`:
    it refuses to write any backup while a listed file is missing, so listing it earlier fails the nightly backup.
 
+## From the VM alone (no workstation)
+
+The image carries `install.sh` and the units, so one SSH session is enough. Set `REELS_JOB_SECRET` on Vercel and
+redeploy first (the check asks the site), then on the VM, with `SHA` the commit CI built:
+
+```bash
+read -rsp 'REELS_JOB_SECRET: ' S; echo
+sudo install -d -o ubuntu -g ubuntu /opt/panfleto-reels /opt/panfleto-reels/releases
+(umask 077; printf 'REELS_JOB_SECRET=%s\n' "$S" > /opt/panfleto-reels/reels.env); unset S
+IMG=ghcr.io/danybgoode/editorial-panfleto-reels:$SHA; R=/opt/panfleto-reels/releases/${SHA:0:12}
+docker pull -q "$IMG" && mkdir -p "$R" && docker run --rm --entrypoint tar "$IMG" -C /app/deploy -cf - . | tar -xf - -C "$R" \
+  && "$R/install.sh" "$SHA"
+```
+
 Logs: `journalctl -u panfleto-reels -n 50`. Run once now: `sudo systemctl start panfleto-reels`.

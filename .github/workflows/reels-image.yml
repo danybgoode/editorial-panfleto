@@ -17,6 +17,13 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Also tagged by the last commit that changed the folder: what release.sh asks for. After a merge commit git
+      # names the PR's own commit, not the merge, so github.sha alone would never match.
+      - name: Folder commit
+        id: folder
+        run: echo "sha=$(git log -1 --format=%H -- deploy/oci/reels)" >> "$GITHUB_OUTPUT"
       - name: Tests
         run: python3 -m unittest discover -s deploy/oci/reels
       - uses: docker/setup-buildx-action@v3
@@ -30,7 +37,9 @@ jobs:
           context: deploy/oci/reels
           platforms: linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/editorial-panfleto-reels:${{ github.sha }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/editorial-panfleto-reels:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/editorial-panfleto-reels:${{ steps.folder.outputs.sha }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
       - name: The image can render
         run: |
