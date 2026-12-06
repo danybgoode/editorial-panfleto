@@ -1,3 +1,5 @@
+import { unstable_cache } from 'next/cache'
+
 import { loadEdition, type EditionResult } from '@/lib/personalized/edition'
 import { readerEditionSource } from '@/lib/personalized/load'
 import { fetchReaderArticle, identifyReader } from '@/lib/personalized/reader'
@@ -34,9 +36,34 @@ export const loadHouseEdition = async (now = Date.now()): Promise<EditionResult 
     now,
     reader: { keyFingerprint: fingerprintKey(key, getUsableSessionSecret() || 'house'), userId },
     source: readerEditionSource(key),
-    store: getEditionStore(),
+    store: getEditionStore({ fallback: true }),
   })
 }
+
+// What pages read: the house edition through Next's data cache, so a render costs no store read and no Miniflux call.
+// 6 Dec 2026: every render read the stored edition (header, footer and page each), several times per visit; that
+// spent the store's monthly bandwidth in five days, and once the store refused, every visit rebuilt the whole day
+// inline (8-11 s per page). Now the day is built or refreshed at most once per HOUSE_CACHE_SECONDS per region,
+// and a failed rebuild keeps serving the copy already cached. The cortes tick keeps reading loadHouseEdition
+// directly: it needs the freshest day, and its refresh is what keeps the stored copy current.
+export const HOUSE_EDITION_TAG = 'house-edition'
+export const HOUSE_CACHE_SECONDS = 300
+
+export type CachedHouseEdition = Pick<EditionResult, 'builtAt' | 'edition' | 'state'>
+
+export const loadCachedHouseEdition: () => Promise<CachedHouseEdition | null> = unstable_cache(
+  async () => {
+    const now = Date.now()
+    let loaded = await loadHouseEdition(now)
+    if (loaded?.refresh) {
+      await loaded.refresh()
+      loaded = (await loadHouseEdition(now)) ?? loaded
+    }
+    return loaded ? { builtAt: loaded.builtAt, edition: loaded.edition, state: loaded.state } : null
+  },
+  ['house-edition', 'v1'],
+  { revalidate: HOUSE_CACHE_SECONDS, tags: [HOUSE_EDITION_TAG] },
+)
 
 // One entry of the house account, for the public reader view. Miniflux scopes entries to the key's user,
 // so an id outside the house account answers 404, never another reader's entry.

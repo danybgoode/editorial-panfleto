@@ -6,7 +6,7 @@ import React, { cache } from 'react'
 import { sectionLabel } from '@/lib/taxonomy'
 import { ReadSignal } from '@/components/Edition/ReadSignal'
 import { loadReaderArticle, ReaderArticle } from '@/components/Edition/ReaderArticle'
-import { getHouseKey, loadHouseEdition } from '@/lib/house/edition'
+import { getHouseKey, loadCachedHouseEdition } from '@/lib/house/edition'
 import { MinifluxRequestError } from '@/lib/miniflux/client'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 
@@ -14,12 +14,15 @@ import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 // the discussion. Read with the house key, so only entries from the redacción's sources resolve. Cached for
 // an hour per story.
 export const revalidate = 3600
+// None built ahead: each page is rendered on its first visit, then served from the cache until it revalidates. Without
+// this, a dynamic segment renders on every request whatever `revalidate` says.
+export const generateStaticParams = async () => []
 
 type PageProps = { params: Promise<{ id: string }> }
 
 // Once per request, shared by the page and its metadata.
 const loadStory = cache((key: string, entryId: number) =>
-  loadReaderArticle(key, entryId, (now) => loadHouseEdition(now)),
+  loadReaderArticle(key, entryId, () => loadCachedHouseEdition()),
 )
 
 export default async function HouseArticlePage({ params }: PageProps) {

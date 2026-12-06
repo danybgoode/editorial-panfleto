@@ -320,7 +320,7 @@ export const Articles: CollectionConfig<'articles'> = {
       name: 'trendingMultiplier',
       type: 'number',
       admin: {
-        description: 'Boost or dampen this story in Redis-backed top-news ranking.',
+        description: 'Boost or dampen this story in the top-news ranking.',
         position: 'sidebar',
       },
       defaultValue: 1,

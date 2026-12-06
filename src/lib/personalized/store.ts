@@ -1,8 +1,10 @@
-// Where a reader's derived edition lives between views (fluxonline personalized-edition D5).
-//
-// Upstash Redis over REST — already wired for trending, and unlike Next's data cache it survives a deploy
-// and has a lock primitive. Everything stored here is derived and disposable: deleting it costs a rebuild.
-// Without Upstash configured (local dev, specs) an in-process store stands in.
+// Where a reader's derived edition lives between views (fluxonline personalized-edition D5), and the site's other small
+// data (cortes, sign-in handoffs, locks): Payload's Postgres, schema `kv` (lib/kv). Unlike Next's data cache it survives
+// a deploy and has a lock primitive. Editions are derived and disposable: deleting one costs a rebuild. Cortes are not.
+// Without a database (the specs) an in-process store stands in.
+
+import { postgresStore } from '@/lib/kv/store'
+import { isKvConfigured, kvQuery } from '@/lib/kv/sql'
 
 export type EditionStore = {
   // Resolves to an owner token when the lock was taken, null when someone else holds it.
@@ -14,43 +16,7 @@ export type EditionStore = {
   set: (key: string, value: string, ttlSeconds: number) => Promise<void>
 }
 
-const UPSTASH_TIMEOUT_MS = 1500
-
 const newOwner = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`
-
-const upstashStore = (restURL: string, token: string): EditionStore => {
-  const command = async <T>(args: Array<number | string>): Promise<T> => {
-    const response = await fetch(restURL, {
-      body: JSON.stringify(args),
-      cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-      signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
-    })
-    if (!response.ok) throw new Error(`Upstash ${args[0]} failed with ${response.status}`)
-    const data = (await response.json()) as { error?: string; result?: T }
-    if (data.error) throw new Error(`Upstash ${args[0]} failed: ${data.error}`)
-    return data.result as T
-  }
-
-  return {
-    acquireLock: async (key, ttlSeconds) => {
-      const owner = newOwner()
-      const result = await command<null | string>(['SET', key, owner, 'NX', 'EX', ttlSeconds])
-      return result === 'OK' ? owner : null
-    },
-    del: async (key) => {
-      await command(['DEL', key])
-    },
-    get: (key) => command<null | string>(['GET', key]),
-    releaseLock: async (key, owner) => {
-      if ((await command<null | string>(['GET', key])) === owner) await command(['DEL', key])
-    },
-    set: async (key, value, ttlSeconds) => {
-      await command(['SET', key, value, 'EX', ttlSeconds])
-    },
-  }
-}
 
 export const createMemoryStore = (clock: () => number = Date.now): EditionStore => {
   const values = new Map<string, { expiresAt: number; value: string }>()
@@ -85,19 +51,43 @@ export const createMemoryStore = (clock: () => number = Date.now): EditionStore 
   }
 }
 
-const globalForStore = globalThis as { __panfletoEditionStore?: EditionStore }
-
-export const getEditionStore = (): EditionStore => {
-  const restURL = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-
-  if (restURL && token) return upstashStore(restURL.replace(/\/$/, ''), token)
-
-  if (!globalForStore.__panfletoEditionStore && process.env.VERCEL_ENV === 'production') {
-    console.error(
-      '[tu-edicion] Upstash is not configured in production; editions live per instance only',
-    )
+// Tries the database; when it fails, carries on with this instance's memory. Only for what is disposable (editions,
+// key checks): 6 Dec 2026, the store refused every read and each page view rebuilt the reader's whole day inline.
+// Never for cortes or handoffs, which must be shared by every instance or fail loudly.
+export const withMemoryFallback = (primary: EditionStore, memory: EditionStore, onError: (error: unknown) => void): EditionStore => {
+  const either =
+    <A extends unknown[], R>(op: (store: EditionStore) => (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      try {
+        return await op(primary)(...args)
+      } catch (error) {
+        onError(error)
+        return op(memory)(...args)
+      }
+    }
+  return {
+    acquireLock: either((store) => store.acquireLock),
+    del: either((store) => store.del),
+    get: either((store) => store.get),
+    releaseLock: either((store) => store.releaseLock),
+    set: either((store) => store.set),
   }
-  globalForStore.__panfletoEditionStore ??= createMemoryStore()
-  return globalForStore.__panfletoEditionStore
+}
+
+const globalForStore = globalThis as { __panfletoEditionStore?: EditionStore; __panfletoStoreWarnedAt?: number }
+
+const memoryStore = () => (globalForStore.__panfletoEditionStore ??= createMemoryStore())
+
+// At most one line a minute while the database is refusing.
+const warn = (error: unknown) => {
+  const now = Date.now()
+  if (now - (globalForStore.__panfletoStoreWarnedAt || 0) < 60_000) return
+  globalForStore.__panfletoStoreWarnedAt = now
+  console.error('[store] database unavailable; editions live in this instance until it answers', { message: String(error) })
+}
+
+export const getEditionStore = ({ fallback = false }: { fallback?: boolean } = {}): EditionStore => {
+  if (!isKvConfigured()) return memoryStore()
+  const store = postgresStore(kvQuery)
+  return fallback ? withMemoryFallback(store, memoryStore(), warn) : store
 }

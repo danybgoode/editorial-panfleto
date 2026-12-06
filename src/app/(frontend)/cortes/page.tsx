@@ -6,8 +6,8 @@ import { CorteStories } from '@/components/Cortes/CorteStories'
 import { longDate, corteName } from '@/lib/cortes/plan'
 import { publishedCortes } from '@/lib/cortes/store'
 
-// Always the latest edition, at one address, and the ones before it.
-export const dynamic = 'force-dynamic'
+// Always the latest edition, at one address, and the ones before it. Regenerated every two minutes, not per visit.
+export const revalidate = 120
 
 export default async function CortesPage() {
   const cortes = await publishedCortes(30)

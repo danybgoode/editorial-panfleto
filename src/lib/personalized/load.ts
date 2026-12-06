@@ -31,7 +31,7 @@ export const loadPersonalizedEdition = async (
       keyFingerprint: fingerprintKey(reader.key, getUsableSessionSecret() || ''),
     },
     source: source ?? readerEditionSource(reader.key),
-    store: store ?? getEditionStore(),
+    store: store ?? getEditionStore({ fallback: true }),
   })
 
   return { ...result, reader }

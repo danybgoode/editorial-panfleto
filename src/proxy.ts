@@ -4,7 +4,7 @@ import { MODE_COOKIE, readMode, routeFor } from '@/lib/lector/river'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 
-// The front page's forks. `/` opens the reading mode used last (Portada or Lector), and a signed-in reader
+// The front page's forks, and the sections'. `/` opens the reading mode used last (Portada or Lector), and a signed-in reader
 // gets their own version of either: /tu-edicion (their Portada) or /lector/tuyo (their Lector). Everyone
 // else gets the static, cached pages untouched — the matcher only fires when one of the two cookies is
 // present, so an anonymous first visit never runs this at all.
@@ -27,5 +27,7 @@ export const config = {
     { has: [{ key: 'panfleto_edicion', type: 'cookie' }], source: '/' },
     { has: [{ key: 'panfleto_modo', type: 'cookie' }], source: '/' },
     { has: [{ key: 'panfleto_edicion', type: 'cookie' }], source: '/lector' },
+    // Section pages are static for everyone; a signed-in reader's go to their own edition's (lib/lector/river.ts).
+    { has: [{ key: 'panfleto_edicion', type: 'cookie' }], source: '/sections/:slug' },
   ],
 }
