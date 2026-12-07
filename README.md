@@ -54,25 +54,13 @@ Never commit `.env` or production secrets.
 - `pnpm payload migrate`: apply migrations.
 - `pnpm payload migrate:status`: inspect migration status.
 
-## Supabase PostgreSQL
+## PostgreSQL
 
-Use Supabase only as the managed PostgreSQL provider. Do not add Supabase Auth, query Payload tables from the browser, enable RLS across Payload-owned tables, or create tables manually for normal Payload schema changes.
-
-Setup:
-
-1. Create a Supabase project.
-2. In Supabase, click **Connect** and copy the Session pooler connection string on port `5432`.
-3. URL-encode the database password before placing it in the URL.
-4. Set `DATABASE_URL` locally and in Vercel.
-5. Run Payload migrations with `pnpm payload migrate`.
-
-The expected shape is:
-
-```text
-postgresql://postgres.PROJECT_REF:ENCODED_PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres?sslmode=verify-full
-```
-
-Supabase examples often show `sslmode=require`. With the installed `pg`/`pg-connection-string` stack, Vercel can warn that `require` currently behaves like `verify-full`; using `sslmode=verify-full` keeps the current behavior explicit and removes that warning. If you intentionally want libpq-compatible `require` semantics, use `uselibpqcompat=true&sslmode=require` instead.
+Production's database is Postgres 17 on the Oracle VM, in the site's own compose project (`deploy/oci/site`), dumped
+nightly to OCI. Until 7 Dec 2026 it was Neon, provisioned through the Vercel Marketplace (earlier notes here said
+Supabase; the Supabase project named `editorial-panfleto` is an unused leftover). A production server applies pending
+migrations when it first connects (`prodMigrations` in `payload.config.ts`). Locally, `DATABASE_URL` points at your own
+Postgres; never point `pnpm dev` at production (Payload's dev mode pushes schema).
 
 ## Media Storage
 

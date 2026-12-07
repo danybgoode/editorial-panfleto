@@ -2,9 +2,12 @@
 # and pushed to GHCR as :<sha> and :main. The Oracle VM's panfleto-site-deploy.timer pulls :main by digest within two
 # minutes (deploy/oci/site/update.sh); nothing is built there.
 #
-# The build needs the production env (`payload migrate` + static pages read the database and Miniflux), as the Vercel
-# build did. It is one repository secret, SITE_BUILD_ENV (the contents of the VM's site.env), handed to BuildKit as a
-# secret: it is read inside one RUN and never written to a layer. The image is public and holds no secret.
+# The build runs `payload migrate` and prerenders the static pages. Since the database moved onto the VM's private
+# network (7 Dec 2026) it does so against a THROWAWAY Postgres (the service below): the pages come out without the
+# cortes and read counts, and the VM's deploy marks them all for regeneration once the new image is healthy. The
+# server applies pending migrations to the real database itself (payload.config `prodMigrations`).
+# The rest of the env (Miniflux, R2, …) is one repository secret, SITE_BUILD_ENV (the VM's site.env), handed to
+# BuildKit as a secret: read inside one RUN, never written to a layer. The image is public and holds no secret.
 name: site-image
 
 on:
@@ -26,6 +29,15 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: build
+          POSTGRES_DB: build
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - name: Build env
@@ -33,8 +45,14 @@ jobs:
           SITE_BUILD_ENV: ${{ secrets.SITE_BUILD_ENV }}
         run: |
           [ -n "$SITE_BUILD_ENV" ] || { echo "::error::repository secret SITE_BUILD_ENV is not set"; exit 1; }
-          umask 077; printf '%s\n' "$SITE_BUILD_ENV" > "$RUNNER_TEMP/site.env"
+          umask 077
+          printf '%s\n' "$SITE_BUILD_ENV" | grep -v '^DATABASE_URL=' > "$RUNNER_TEMP/site.env"
+          echo 'DATABASE_URL=postgres://postgres:build@127.0.0.1:5432/build' >> "$RUNNER_TEMP/site.env"
+      # Host networking, so the build's RUN and the probe reach the service on 127.0.0.1.
       - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: network=host
+          buildkitd-flags: --allow-insecure-entitlement network.host
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -46,6 +64,8 @@ jobs:
           context: .
           platforms: linux/arm64
           load: true
+          network: host
+          allow: network.host
           secret-files: env=${{ runner.temp }}/site.env
           build-args: REVISION=${{ github.sha }}
           tags: ghcr.io/${{ github.repository_owner }}/editorial-panfleto-site:${{ github.sha }}
@@ -56,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           image=ghcr.io/${{ github.repository_owner }}/editorial-panfleto-site:${{ github.sha }}
-          docker run -d --name probe --cpus 1 --memory 1536m --env-file "$RUNNER_TEMP/site.env" -p 127.0.0.1:3000:3000 "$image" > /dev/null
+          docker run -d --name probe --cpus 1 --memory 1536m --env-file "$RUNNER_TEMP/site.env" --network host "$image" > /dev/null
           for _ in $(seq 1 60); do
             if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/site.webmanifest; then
               code=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)

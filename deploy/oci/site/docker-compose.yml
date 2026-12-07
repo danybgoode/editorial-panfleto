@@ -1,24 +1,54 @@
 # panfleto.com.mx (Next.js + Payload) as a tenant of the shared Oracle VM, since Dec 2026. Run by update.sh, never
-# `up` by hand: update.sh pins SITE_IMAGE to a digest in .env first.
+# `up` by hand: update.sh pins SITE_IMAGE to a digest in state.env first.
 #
-# No published port: the shared proxy reaches it on the `edge` network as `panfleto-site:3000`, and it reaches
-# Miniflux and the landing's accounts API there too (panfleto-miniflux, panfleto-landing). Capped like every tenant.
-# The database stays Supabase; media stay in R2.
+# web: no published port; the shared proxy reaches it on the `edge` network as `panfleto-site:3000`, and it reaches
+#      Miniflux and the landing's accounts API there too (panfleto-miniflux, panfleto-landing).
+# db:  Postgres 17, the site's own database (Payload + the kv schema), on a private network only `web` joins. Its data
+#      lives on the block volume (/data/panfleto-site/postgres); panfleto-site-backup dumps it nightly to OCI.
+#      Until 7 Dec 2026 this database was Neon, through the Vercel Marketplace.
+# Media stay in R2. Every service is capped.
 name: panfleto-site
 
 services:
+  db:
+    image: postgres:17-alpine
+    env_file: /opt/panfleto-site/db.env
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 512m
+    shm_size: 128m
+    volumes:
+      - /data/panfleto-site/postgres:/var/lib/postgresql/data
+    networks:
+      internal:
+        aliases: [panfleto-site-db]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
   web:
     image: ${SITE_IMAGE:-ghcr.io/danybgoode/editorial-panfleto-site:main}
     env_file: /opt/panfleto-site/site.env
     restart: unless-stopped
     cpus: 1.0
     mem_limit: 1536m
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      # ISR pages, the data cache (the house edition) and optimized images survive a restart; a deploy clears it.
+      # ISR pages, the data cache (the house edition) and optimized images survive a restart.
       - cache:/app/.next/cache
     networks:
       edge:
         aliases: [panfleto-site]
+      internal: {}
     logging:
       driver: json-file
       options:
@@ -31,3 +61,5 @@ volumes:
 networks:
   edge:
     external: true
+  internal:
+    internal: true
