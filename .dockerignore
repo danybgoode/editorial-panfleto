@@ -1,0 +1,18 @@
+# Keep the build context small and free of secrets.
+.git
+node_modules
+.next
+.env
+.env.*
+!.env.example
+test.env
+*.patch
+Roadmap
+references
+playwright-report
+test-results
+tests
+deploy
+docs
+*.tsbuildinfo
+.vercel

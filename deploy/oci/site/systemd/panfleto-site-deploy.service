@@ -1,0 +1,10 @@
+[Unit]
+Description=panfleto-site: deploy a new image when :main or the deploy files moved
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/panfleto-site/repo/deploy/oci/site/update.sh --if-changed
+TimeoutStartSec=600

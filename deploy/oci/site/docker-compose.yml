@@ -1,0 +1,33 @@
+# panfleto.com.mx (Next.js + Payload) as a tenant of the shared Oracle VM, since Dec 2026. Run by update.sh, never
+# `up` by hand: update.sh pins SITE_IMAGE to a digest in .env first.
+#
+# No published port: the shared proxy reaches it on the `edge` network as `panfleto-site:3000`, and it reaches
+# Miniflux and the landing's accounts API there too (panfleto-miniflux, panfleto-landing). Capped like every tenant.
+# The database stays Supabase; media stay in R2.
+name: panfleto-site
+
+services:
+  web:
+    image: ${SITE_IMAGE:-ghcr.io/danybgoode/editorial-panfleto-site:main}
+    env_file: /opt/panfleto-site/site.env
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1536m
+    volumes:
+      # ISR pages, the data cache (the house edition) and optimized images survive a restart; a deploy clears it.
+      - cache:/app/.next/cache
+    networks:
+      edge:
+        aliases: [panfleto-site]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  cache:
+
+networks:
+  edge:
+    external: true

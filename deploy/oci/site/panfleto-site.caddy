@@ -1,0 +1,24 @@
+# panfleto.com.mx — the site (Next.js + Payload), container panfleto-site on the `edge` network. Installed by
+# deploy/oci/site/update.sh as /opt/edge/sites/panfleto-site.caddy, validated in the running proxy before it stays.
+# Names every host (no catch-all). Certificates: Let's Encrypt via edge-caddy; the DNS records are DNS-only, like
+# app.panfleto.com.mx. Snippet names carry the `panfleto_site_` prefix: snippets are global across site files.
+# maintenance.caddy beside this file is the "volvemos pronto" page, for when the site must be taken down on purpose.
+
+(panfleto_site_headers) {
+	encode zstd gzip
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}
+
+panfleto.com.mx {
+	import panfleto_site_headers
+	reverse_proxy panfleto-site:3000
+}
+
+www.panfleto.com.mx {
+	redir https://panfleto.com.mx{uri} permanent
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=panfleto-site: look for a new image every 2 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+RandomizedDelaySec=15s
+
+[Install]
+WantedBy=timers.target
