@@ -1,0 +1,82 @@
+# The site's production image (Dockerfile), built for linux/arm64 on an arm64 runner (native; free for a public repo)
+# and pushed to GHCR as :<sha> and :main. The Oracle VM's panfleto-site-deploy.timer pulls :main by digest within two
+# minutes (deploy/oci/site/update.sh); nothing is built there.
+#
+# The build needs the production env (`payload migrate` + static pages read the database and Miniflux), as the Vercel
+# build did. It is one repository secret, SITE_BUILD_ENV (the contents of the VM's site.env), handed to BuildKit as a
+# secret: it is read inside one RUN and never written to a layer. The image is public and holds no secret.
+name: site-image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['Roadmap/**', 'docs/**', '**/*.md', 'deploy/oci/reels/**', '.github/workflows/reels-image.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: site-image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build env
+        env:
+          SITE_BUILD_ENV: ${{ secrets.SITE_BUILD_ENV }}
+        run: |
+          [ -n "$SITE_BUILD_ENV" ] || { echo "::error::repository secret SITE_BUILD_ENV is not set"; exit 1; }
+          umask 077; printf '%s\n' "$SITE_BUILD_ENV" > "$RUNNER_TEMP/site.env"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          secret-files: env=${{ runner.temp }}/site.env
+          build-args: REVISION=${{ github.sha }}
+          tags: ghcr.io/${{ github.repository_owner }}/editorial-panfleto-site:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Boot the arm64 image under the VM's cap before it can become :main: a crash or an OOM fails here, not on the box.
+      - name: Boot under the production cap
+        run: |
+          set -euo pipefail
+          image=ghcr.io/${{ github.repository_owner }}/editorial-panfleto-site:${{ github.sha }}
+          docker run -d --name probe --cpus 1 --memory 1536m --env-file "$RUNNER_TEMP/site.env" -p 127.0.0.1:3000:3000 "$image" > /dev/null
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/site.webmanifest; then
+              code=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)
+              echo "manifest ok; / answered $code"
+              [ "$code" = 200 ] && { docker rm -f probe > /dev/null; exit 0; }
+            fi
+            sleep 3
+          done
+          docker logs probe | tail -60; exit 1
+      - name: Push
+        run: |
+          set -euo pipefail
+          image=ghcr.io/${{ github.repository_owner }}/editorial-panfleto-site
+          docker push -q "$image:${{ github.sha }}"
+          # Re-running an older run after a newer merge must not move :main backwards.
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" != "${{ github.sha }}" ]; then
+            echo "::warning::main is now $head — pushed :${{ github.sha }} only"; exit 0
+          fi
+          docker tag "$image:${{ github.sha }}" "$image:main"
+          docker push -q "$image:main"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/site.env"

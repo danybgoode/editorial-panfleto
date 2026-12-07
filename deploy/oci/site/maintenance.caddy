@@ -1,0 +1,24 @@
+# panfleto.com.mx while the site moves from Vercel to this VM (Dec 2026). Installed by hand as
+# /opt/edge/sites/panfleto-site.caddy; the site's own deploy (deploy/oci/site) replaces it with the real proxy.
+# Names every host (no catch-all). Certificates: Let's Encrypt via edge-caddy (DNS-only records, like app.panfleto.com.mx).
+
+(panfleto_site_soon) {
+	encode zstd gzip
+	header {
+		Content-Type "text/html; charset=utf-8"
+		Retry-After "3600"
+		Cache-Control "no-store"
+		X-Content-Type-Options "nosniff"
+	}
+	respond 503 {
+		body `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panfleto · volvemos pronto</title><meta name="robots" content="noindex"><style>:root{--paper:#f6f1e7;--ink:#1b1a17;--muted:#6b665c;--rule:#d8cfbd}@media (prefers-color-scheme:dark){:root{--paper:#16150f;--ink:#efe9dc;--muted:#a59f92;--rule:#3a372f}}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:18px/1.55 Georgia,"Times New Roman",serif;padding:24px}main{max-width:34rem;border-top:3px solid var(--ink);padding-top:20px}h1{font-size:2.6rem;letter-spacing:-.02em;margin:0 0 .2em}p{margin:.6em 0}small{color:var(--muted);display:block;margin-top:1.4em;border-top:1px solid var(--rule);padding-top:12px;font-size:.85rem}a{color:inherit}</style></head><body><main><h1>Panfleto</h1><p><strong>Volvemos pronto.</strong> Estamos mudando el periódico a una casa nueva.</p><p>Mientras tanto, tus fuentes siguen en <a href="https://app.panfleto.com.mx">app.panfleto.com.mx</a>.</p><small>Gracias por la paciencia.</small></main></body></html>`
+	}
+}
+
+panfleto.com.mx {
+	import panfleto_site_soon
+}
+
+www.panfleto.com.mx {
+	redir https://panfleto.com.mx{uri}
+}

@@ -185,7 +185,13 @@ Instagram reels are rendered by `deploy/oci/reels` on the `panfleto-prod` VM, no
 layers and writes the ffmpeg recipe (`/cortes/reels/next`), the VM renders and sends the mp4 back
 (`PUT /cortes/reels/<id>`). See `deploy/oci/reels/README.md`.
 
-## Vercel Deployment Checklist
+## Hosting: the Oracle VM
+
+Since 7 Dec 2026 the site runs on the shared Oracle VM, not Vercel: a merge to `main` builds the arm64 image
+(`.github/workflows/site-image.yml`, which also runs `payload migrate`) and the VM deploys it within two minutes.
+See `deploy/oci/site/README.md`. The checklist below is what the Vercel project needed, kept for reference.
+
+## Vercel Deployment Checklist (historical)
 
 - Set Node.js to 22.x or let Vercel use `package.json` engines.
 - Set install command to `pnpm install --frozen-lockfile`.

@@ -9,7 +9,7 @@ import { redirects } from './redirects'
 
 const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
+  : process.env.NEXT_PUBLIC_SERVER_URL || process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
 const mediaRemotePatterns = [process.env.S3_ENDPOINT]
   .filter((item): item is string => Boolean(item))
   .map((item) => {
@@ -22,6 +22,8 @@ const mediaRemotePatterns = [process.env.S3_ENDPOINT]
   })
 
 const nextConfig: NextConfig = {
+  // The Oracle VM runs the standalone server (Dockerfile sets NEXT_STANDALONE; deploy/oci/site).
+  ...(process.env.NEXT_STANDALONE ? { output: 'standalone' as const } : {}),
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
