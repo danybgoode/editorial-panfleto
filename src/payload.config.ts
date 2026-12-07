@@ -11,6 +11,7 @@ import { Authors } from './collections/Authors'
 import { Issues } from './collections/Issues'
 import { Media } from './collections/Media'
 import { MinifluxMappings } from './collections/MinifluxMappings'
+import { migrations } from './migrations'
 import { Pages } from './collections/Pages'
 import { Sections } from './collections/Sections'
 import { Tags } from './collections/Tags'
@@ -128,6 +129,9 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    // Since Dec 2026 the database is on the VM's private network, out of CI's reach: a production server applies
+    // pending migrations itself when it first connects (the image build migrates a throwaway database).
+    prodMigrations: migrations,
   }),
   email: resendAdapter({
     defaultFromAddress: process.env.RESEND_FROM_ADDRESS || 'onboarding@resend.dev',
