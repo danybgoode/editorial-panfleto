@@ -1,0 +1,44 @@
+{
+  "schema": "gf-project/1",
+  "id": "editorial-panfleto",
+  "name": "Panfleto · editorial",
+  "summary": "",
+  "folder": "editorial-panfleto",
+  "tenant": "panfleto-site",
+  "recipe": null,
+  "urls": {
+    "public": [
+      {
+        "label": "Site",
+        "url": "https://panfleto.com.mx"
+      }
+    ],
+    "admin": []
+  },
+  "repos": [
+    {
+      "repo": "danybgoode/editorial-panfleto",
+      "role": "app",
+      "url": "https://github.com/danybgoode/editorial-panfleto"
+    }
+  ],
+  "contacts": [],
+  "env": [
+    {
+      "where": ".env.example",
+      "note": "the names, committed"
+    },
+    {
+      "where": "the VM",
+      "note": "deploy/oci: the env file beside the tenant"
+    },
+    {
+      "where": "Vercel",
+      "note": "project env"
+    },
+    {
+      "where": "GitHub Actions",
+      "note": "repository secrets and variables"
+    }
+  ]
+}
