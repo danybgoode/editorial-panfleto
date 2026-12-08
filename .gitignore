@@ -28,3 +28,5 @@ node_modules/
 # Strategy files are the maker's own. To commit them, change the next line to !Roadmap/00-strategy/
 Roadmap/00-strategy/
 __pycache__/
+# the project card's private half (admin URLs, contacts)
+project.private.json
