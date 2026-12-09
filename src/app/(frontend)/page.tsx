@@ -102,12 +102,12 @@ export default async function HomePage() {
         <h1>Edición Panfleto</h1>
         <p>
           {edition
-            ? `${edition.storyCount} historias de las últimas 24 horas, de las fuentes que verifica la redacción; arriba, las que publicaron varios medios. Actualizada ${formatAge(new Date(house.builtAt).toISOString(), now)}. `
-            : 'Noticias, cultura e ideas con criterio editorial. '}
-          <Link href="/unete" prefetch={false}>
-            Arma la tuya con tus fuentes →
-          </Link>
+            ? `${edition.storyCount} historias de las últimas 24 horas, de las fuentes que verifica la redacción; arriba, las que publicaron varios medios. Actualizada ${formatAge(new Date(house.builtAt).toISOString(), now)}.`
+            : 'Noticias, cultura e ideas con criterio editorial.'}
         </p>
+        <Link className="button button--primary front-context__cta" href="/unete" prefetch={false}>
+          Arma la tuya con tus fuentes →
+        </Link>
       </section>
 
       {corte && (
