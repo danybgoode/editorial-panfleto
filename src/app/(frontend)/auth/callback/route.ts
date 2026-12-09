@@ -6,14 +6,14 @@ import { CONFIRM_COOKIE, HANDOFF_TTL_SECONDS, parkSession, takeTransaction } fro
 import { getEditionStore } from '@/lib/personalized/store'
 import { completeSignIn, getAuth0Config, openTransaction, TX_COOKIE } from '@/lib/auth0/oidc'
 import { getUsableSessionSecret, isPersonalizedEditionEnabled } from '@/lib/personalized/resolver'
-import { getServerSideURL } from '@/utilities/getURL'
+import { getServerSideURL, siteURL } from '@/utilities/getURL'
 
 // GET /auth/callback — Auth0 sends the reader back here. Verify the round trip, exchange the code for a
 // verified identity, exchange that for the reader account and its key, and seal the session.
 export async function GET(request: NextRequest) {
   const fail = (reason: string) => {
     const response = NextResponse.redirect(
-      new URL(`/tu-edicion/conectar?error=${reason}`, request.url),
+      siteURL(`/tu-edicion/conectar?error=${reason}`),
       303,
     )
     response.cookies.delete({ name: TX_COOKIE, path: '/auth' })
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     const sealed = sealReaderSession(outcome.account, secret)
     const confirm = await parkSession(getEditionStore(), tx.handoff, { created: outcome.account.created, sealed })
     if (!confirm) return fail('vencido')
-    const response = NextResponse.redirect(new URL('/auth/app/confirmar', request.url), 303)
+    const response = NextResponse.redirect(siteURL('/auth/app/confirmar'), 303)
     response.cookies.set(CONFIRM_COOKIE, confirm, {
       httpOnly: true,
       maxAge: HANDOFF_TTL_SECONDS,
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
 
   // A brand-new account picks its sources first; a returning reader goes back where they were.
   const destination = outcome.account.created ? '/bienvenida' : tx.returnTo
-  const response = NextResponse.redirect(new URL(destination, request.url), 303)
+  const response = NextResponse.redirect(siteURL(destination), 303)
   writeReaderSession(response, outcome.account, secret)
   response.cookies.delete({ name: TX_COOKIE, path: '/auth' })
   response.headers.set('Cache-Control', 'no-store')
