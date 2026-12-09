@@ -24,3 +24,8 @@ export const getClientSideURL = () => {
 
   return process.env.NEXT_PUBLIC_SERVER_URL || ''
 }
+
+// An absolute URL on the public site for a redirect from a route handler. Never resolve against `request.url`:
+// behind the VM's proxy the standalone server sees its own bind address (https://0.0.0.0:3000), not the
+// reader's host.
+export const siteURL = (path: string) => new URL(path, getServerSideURL())

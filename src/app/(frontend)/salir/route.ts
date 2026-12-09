@@ -6,14 +6,14 @@ import { forgetEdition } from '@/lib/personalized/edition'
 import { resolvePersonalizedReader } from '@/lib/personalized/resolver'
 import { SESSION_COOKIE } from '@/lib/personalized/session'
 import { getEditionStore } from '@/lib/personalized/store'
-import { getServerSideURL } from '@/utilities/getURL'
+import { getServerSideURL, siteURL } from '@/utilities/getURL'
 
 // POST /salir — signs the reader out of panfleto.com.mx and out of Auth0, so the next visitor on this
 // browser doesn't walk straight back in through the shared sign-in. POST only: a link or <img> elsewhere
 // can't sign anyone out.
 export async function POST(request: NextRequest) {
   if (request.headers.get('sec-fetch-site') === 'cross-site') {
-    return NextResponse.redirect(new URL('/', request.url), 303)
+    return NextResponse.redirect(siteURL('/'), 303)
   }
 
   const reader = resolvePersonalizedReader(request.cookies.get(SESSION_COOKIE)?.value)
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   const config = getAuth0Config()
   const home = `${getServerSideURL()}/`
   const response = NextResponse.redirect(
-    config && !fromApp ? logoutUrl(config, home) : new URL('/', request.url),
+    config && !fromApp ? logoutUrl(config, home) : siteURL('/'),
     303,
   )
   clearReaderSession(response)

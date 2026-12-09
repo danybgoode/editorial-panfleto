@@ -4,6 +4,7 @@ import { HANDOFF_COOKIE, HANDOFF_TTL_SECONDS, startHandoff } from '@/lib/auth0/h
 import { safeReturnTo } from '@/lib/auth0/oidc'
 import { isPersonalizedEditionEnabled } from '@/lib/personalized/resolver'
 import { getEditionStore } from '@/lib/personalized/store'
+import { siteURL } from '@/utilities/getURL'
 
 // POST /auth/app/start — the installed app begins a sign-in handoff (lib/auth0/handoff.ts). Same-origin only.
 // The claim secret goes into an httpOnly cookie in the app's own jar; the app gets the id (for the sign-in URL)
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
   const returnTo = safeReturnTo(typeof body.volver === 'string' ? body.volver : '/')
 
   const { code, cookie, id } = await startHandoff(getEditionStore(), returnTo)
-  const url = new URL('/entrar', request.url)
+  const url = siteURL('/entrar')
   url.searchParams.set('app', id)
   url.searchParams.set('volver', returnTo)
   if (body.registro === true) url.searchParams.set('registro', '1')

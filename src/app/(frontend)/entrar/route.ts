@@ -11,7 +11,7 @@ import {
 import { isHandoffId, readHandoff, storeTransaction } from '@/lib/auth0/handoff'
 import { getUsableSessionSecret, isPersonalizedEditionEnabled } from '@/lib/personalized/resolver'
 import { getEditionStore } from '@/lib/personalized/store'
-import { getServerSideURL } from '@/utilities/getURL'
+import { getServerSideURL, siteURL } from '@/utilities/getURL'
 
 // GET /entrar[?volver=/path][&registro=1] — starts sign-in (or sign-up) with Auth0. /unete is the sign-up
 // door; both land back on /auth/callback.
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const secret = getUsableSessionSecret()
   if (!isPersonalizedEditionEnabled() || !config || !secret) {
     console.error('[entrar] sign-in is not configured')
-    return NextResponse.redirect(new URL('/tu-edicion/conectar?error=config', request.url), 303)
+    return NextResponse.redirect(siteURL('/tu-edicion/conectar?error=config'), 303)
   }
 
   const params = request.nextUrl.searchParams
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   let handoff: string | undefined
   if (app) {
     if (!isHandoffId(app) || (await readHandoff(getEditionStore(), app))?.status !== 'pending') {
-      return NextResponse.redirect(new URL('/tu-edicion/conectar?error=vencido', request.url), 303)
+      return NextResponse.redirect(siteURL('/tu-edicion/conectar?error=vencido'), 303)
     }
     handoff = app
   }
