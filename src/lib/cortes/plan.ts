@@ -37,6 +37,8 @@ export type Corte = {
   // The section of a 'seccion' corte, as the site names it ("Tecnología").
   section?: string
   status: 'approved' | 'draft' | 'rejected'
+  // The one Telegram message this corte lives in (lib/cortes/telegram.ts): edited, never sent again.
+  telegram?: { messageId: number }
   texts: { instagram?: string; threads: string; x: string }
   warnings: string[]
   writtenBy: 'headlines' | 'model'
@@ -449,6 +451,11 @@ const repeats = (corte: Corte, all: Corte[]) =>
     toldBy(all.filter((c) => c.id !== corte.id && c.status !== 'rejected' && c.createdAt < corte.createdAt && corte.createdAt - c.createdAt < FEED_DAY_MS)),
     { title: corte.items[0].original || corte.items[0].title, url: corte.items[0].sourceUrl },
   )
+// What feeder writes into the corte's Telegram message once Buffer publishes, its links following (feeder/__main__.py).
+export const publishedMessage = (corte: Corte, base: string) =>
+  [`📣 Panfleto · ${corteName(corte)} ya salió`, corte.items.map((item) => `• ${item.title}`).join('\n'), `En el sitio: ${base}/cortes/${corte.id}`]
+    .join('\n\n')
+    .slice(0, 3000)
 export const feedPosts = (cortes: Corte[], base: string, now: number) =>
   cortes
     .filter((corte) => corte.status === 'approved' && now - corte.createdAt < FEED_DAY_MS)
@@ -463,4 +470,6 @@ export const feedPosts = (cortes: Corte[], base: string, now: number) =>
       // An hour after the decision closes it is old news, whatever was down.
       expires: stamp(corte.deadline + 60 * MINUTE),
       id: corte.id,
+      // feeder writes the links into the corte's own Telegram message instead of sending a new one.
+      ...(corte.telegram ? { notify: { message_id: corte.telegram.messageId, text: publishedMessage(corte, base) } } : {}),
     }))

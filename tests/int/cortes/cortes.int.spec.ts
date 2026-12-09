@@ -5,7 +5,7 @@ import {
   strayNumbers, stamp, toItem, toldBy, xLength, type CorteItem,
 } from '@/lib/cortes/plan'
 import { corteStore, isCorteId } from '@/lib/cortes/store'
-import { decisionMessage, reviewKey, validReviewKey } from '@/lib/cortes/telegram'
+import { askForYes, decisionMessage, digestMessage, reviewKey, tellDecision, validReviewKey } from '@/lib/cortes/telegram'
 import { cleanHeadline, isNews, shorten } from '@/lib/cortes/headline'
 import type { Provider } from '@/lib/cortes/llm'
 import { readTitles, reviewRewrite, writeHeadlines } from '@/lib/cortes/write'
@@ -285,5 +285,69 @@ describe('saying it back', () => {
     expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).toContain('bloqueado, no se publica')
     expect(decisionMessage({ ...corte, status: 'rejected' }, NOW)).not.toContain('Buffer')
     expect(decisionMessage({ ...corte, status: 'rejected' }, NOW, { wasApproved: true })).toContain('bórralo allá')
+  })
+})
+
+describe('one message per corte, and quiet', () => {
+  const sobremesa = () => compose({ at: '2026-12-03 15:10', base: BASE, createdAt: NOW, items: five, kind: 'sobremesa', writtenBy: 'headlines' })
+  const telegram = () => {
+    vi.stubEnv('TELEGRAM_REPORTS_BOT_TOKEN', 't')
+    vi.stubEnv('TELEGRAM_REPORTS_CHAT_ID', 'c')
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ ok: true, result: { message_id: 77 } }))
+    vi.stubGlobal('fetch', fetch)
+    const calls = () => fetch.mock.calls.map(([url, init]) => ({ body: JSON.parse(String(init?.body)), method: url.split('/').pop() }))
+    return calls
+  }
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('buzzes for the editions only, and hands back the message id', async () => {
+    const calls = telegram()
+    expect(await askForYes(sobremesa())).toBe(77)
+    await askForYes({ ...sobremesa(), id: '2026-12-03-alcance-1600', kind: 'alcance' })
+    expect(calls().map((c) => c.body.disable_notification)).toEqual([false, true])
+  })
+
+  it('edits the draft into the decision instead of sending another', async () => {
+    const calls = telegram()
+    const corte = { ...sobremesa(), status: 'approved' as const, telegram: { messageId: 77 } }
+    await tellDecision(corte, { auto: true })
+    expect(calls()).toMatchObject([{ body: { message_id: 77 }, method: 'editMessageText' }])
+    expect(calls()[0].body.text).toContain('Los links aparecen aquí')
+    await tellDecision({ ...corte, status: 'rejected' }, { wasApproved: true })
+    expect(calls().slice(1).map((c) => c.method)).toEqual(['editMessageText', 'sendMessage'])
+    expect(calls()[2].body.text).toContain('Buffer')
+  })
+
+  it('says nothing when the clock decides a corte it has no message for', async () => {
+    const calls = telegram()
+    await tellDecision({ ...sobremesa(), status: 'approved' }, { auto: true })
+    expect(calls()).toEqual([])
+    await tellDecision({ ...sobremesa(), status: 'approved' })
+    expect(calls()).toMatchObject([{ body: { disable_notification: true }, method: 'sendMessage' }])
+  })
+
+  it('tells feeder which message to write the links into', () => {
+    const corte = { ...sobremesa(), status: 'approved' as const }
+    expect(feedPosts([corte], BASE, NOW)[0]).not.toHaveProperty('notify')
+    const [post] = feedPosts([{ ...corte, telegram: { messageId: 77 } }], BASE, NOW)
+    expect(post.notify?.message_id).toBe(77)
+    expect(post.notify?.text).toContain('📣 Panfleto · La sobremesa ya salió')
+    expect(post.notify?.text).toContain(`${BASE}/cortes/2026-12-03-sobremesa`)
+  })
+
+  it('sums the day up in one message, in the order it happened', async () => {
+    const am = { ...compose({ at: '2026-12-03 07:10', base: BASE, createdAt: NOW, items: five.slice(0, 3), kind: 'matutina', writtenBy: 'headlines' }), status: 'approved' as const }
+    const pm = { ...sobremesa(), status: 'rejected' as const }
+    const msg = digestMessage('2026-12-03', [am, pm], [{ at: '13:10', name: 'Lo mejor de la sección', reason: 'no hubo historias.' }], BASE)
+    expect(msg).toContain('Salieron 1 de 2; 1 no salieron.')
+    const lines = msg.split('\n').filter((l) => /^(✅|↩️|⏭️)/.test(l))
+    expect(lines.map((l) => l.split(' ')[1])).toEqual(['07:10', '13:10', '15:10'])
+    expect(msg).toContain(`${BASE}/cortes`)
+
+    const store = corteStore(createMemoryStore())
+    await store.addSkip('2026-12-03', { at: '13:10', name: 'x', reason: 'y' })
+    await store.addSkip('2026-12-03', { at: '18:10', name: 'x', reason: 'z' })
+    expect((await store.skips('2026-12-03')).map((s) => s.at)).toEqual(['13:10', '18:10'])
+    expect(await store.skips('2026-12-04')).toEqual([])
   })
 })

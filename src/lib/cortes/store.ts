@@ -1,6 +1,7 @@
 import { getEditionStore, type EditionStore } from '@/lib/personalized/store'
 
 import { isDue, settle, type Corte } from './plan'
+import type { Skip } from './telegram'
 
 // Cortes live in the site's Upstash database: one key each, plus one list of ids, newest last. Written only by the
 // tick (which holds the lock), by the owner's decision and by settle, which only turns a lapsed draft into a yes.
@@ -50,6 +51,13 @@ export const corteStore = (store: EditionStore = getEditionStore()) => {
         }),
       )
       return { cortes: out, settled }
+    },
+    // The slots of a day that did not go out, kept for the night's summary.
+    skips: async (day: string): Promise<Skip[]> => JSON.parse((await store.get(`${prefix()}:skips:${day}`)) || '[]') as Skip[],
+    addSkip: async (day: string, skip: Skip) => {
+      const key = `${prefix()}:skips:${day}`
+      const known = JSON.parse((await store.get(key)) || '[]') as Skip[]
+      await store.set(key, JSON.stringify([...known, skip]), 3 * 86_400)
     },
     setFlag: (name: string, seconds = TTL_SECONDS) => store.set(`${prefix()}:flag:${name}`, '1', seconds),
   }

@@ -7,7 +7,7 @@ import {
 } from './plan'
 import { addWantedSources, WANTED_FLAG } from './sources'
 import { corteStore } from './store'
-import { askForYes, canAsk, tellSkipped } from './telegram'
+import { askForYes, canAsk, DIGEST_AT, sendDigest } from './telegram'
 import { isNews } from './headline'
 import { writeHeadlines } from './write'
 
@@ -26,7 +26,12 @@ const freshEdition = async (now: number) => {
 const draft = async (corte: Corte, store: ReturnType<typeof corteStore>) => {
   // Stored first: if Telegram fails, the next look must not write (and pay for) it again.
   await store.add(corte)
-  await askForYes(corte)
+  const messageId = await askForYes(corte)
+  // Read again: the owner may have answered from the message in the moment it took to send.
+  if (messageId) {
+    const fresh = await store.get(corte.id)
+    await store.put({ ...(fresh || corte), telegram: { messageId } })
+  }
   return corte.id
 }
 
@@ -57,6 +62,15 @@ export const tick = async (now: number): Promise<string> => {
   const { day, time } = localStamp(now)
   // Enough history to know which sections had their turn in the last few days.
   const recent = await store.recent(40)
+
+  // The night's summary, once a day: what went out, what was blocked, what never made it and why.
+  if (time >= DIGEST_AT && !(await store.flag(`digest:${day}`))) {
+    await store.setFlag(`digest:${day}`, 2 * 86_400)
+    const today = recent.filter((c) => c.id.startsWith(day)).sort((a, b) => a.at.localeCompare(b.at))
+    const skips = await store.skips(day)
+    if (today.length || skips.length) await sendDigest(day, today, skips).catch(() => undefined)
+    return 'digest sent'
+  }
   const told = toldBy(recent.filter((c) => now - c.createdAt < 20 * 3_600_000))
   const due = dueSlot(now)
   const missed = SLOTS.find(
@@ -71,13 +85,13 @@ export const tick = async (now: number): Promise<string> => {
 
   if (slot) {
     // A slot that can't be filled is retried on each visit until its hour; on the last one (under 12 minutes
-    // left) the owner is told why, once, instead of waiting for a draft that won't come.
+    // left) why is noted, once, for the night's summary.
     const left = minutesOf(slot.at) - minutesOf(time)
     const skip = async (reason: string, outcome: string) => {
       const flag = `skipped:${slotId(day, slot)}`
       if ((late || left <= 12) && !(await store.flag(flag))) {
         await store.setFlag(flag, 2 * 86_400)
-        await tellSkipped(corteName({ kind: slot.kind }), slot.at, reason).catch(() => undefined)
+        await store.addSkip(day, { at: slot.at, name: corteName({ kind: slot.kind }), reason }).catch(() => undefined)
       }
       return outcome
     }
