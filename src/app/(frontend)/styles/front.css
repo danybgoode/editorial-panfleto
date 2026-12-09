@@ -25,6 +25,14 @@
   text-transform: uppercase;
 }
 
+/* The sign-up door: the one way into a personal edition, so it reads as a button. Wraps on a narrow phone. */
+.front-context__cta {
+  justify-self: start;
+  margin-top: 0.35rem;
+  white-space: normal;
+  text-align: left;
+}
+
 .refresh-edition {
   display: inline-flex;
   align-items: center;
