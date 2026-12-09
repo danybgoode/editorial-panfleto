@@ -98,23 +98,25 @@ export const decisionMessage = (corte: Corte, now: number, { auto, wasApproved }
   ].join('\n\n')
 }
 
-// The message is edited, never a new one: an edit makes no sound. A yes nobody gave (the clock's) says nothing new
-// when there is no message to edit. The one thing that still buzzes: a block after a yes, which needs the owner's
-// hand in Buffer.
+// The message is edited, never a new one: an edit makes no sound. If there is no message to edit (the draft never
+// reached Telegram) or Telegram won't edit it, the decision goes as a new message: one that buzzes like its draft
+// would have, since the owner may not have seen it at all. The other thing that buzzes: a block after a yes, which
+// needs the owner's hand in Buffer.
 export const tellDecision = async (corte: Corte, said: Said = {}) => {
   const text = decisionMessage(corte, Date.now(), said)
   const messageId = corte.telegram?.messageId
-  if (messageId) {
-    await call('editMessageText', {
+  const edited =
+    messageId &&
+    (await call('editMessageText', {
       message_id: messageId,
       text,
       ...(corte.status === 'approved' ? { reply_markup: reviewButton(corte) } : {}),
-    })
+    }))
+  if (edited) {
     if (said.wasApproved) await call('sendMessage', { reply_to_message_id: messageId, text: `↩️ ${corteName(corte)}: bórralo de la cola de Buffer si ya está ahí.` })
     return
   }
-  if (said.auto) return
-  await call('sendMessage', { disable_notification: !said.wasApproved, text })
+  await call('sendMessage', { disable_notification: Boolean(messageId) || (isQuiet(corte) && !said.wasApproved), text })
 }
 
 // --- the night's summary -----------------------------------------------------------------------------------------

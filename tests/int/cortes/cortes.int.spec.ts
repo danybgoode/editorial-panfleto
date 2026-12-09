@@ -318,12 +318,20 @@ describe('one message per corte, and quiet', () => {
     expect(calls()[2].body.text).toContain('Buffer')
   })
 
-  it('says nothing when the clock decides a corte it has no message for', async () => {
+  it('says it anew when the draft never reached Telegram, or the edit is refused', async () => {
     const calls = telegram()
     await tellDecision({ ...sobremesa(), status: 'approved' }, { auto: true })
-    expect(calls()).toEqual([])
-    await tellDecision({ ...sobremesa(), status: 'approved' })
-    expect(calls()).toMatchObject([{ body: { disable_notification: true }, method: 'sendMessage' }])
+    expect(calls()).toMatchObject([{ body: { disable_notification: false }, method: 'sendMessage' }])
+    await tellDecision({ ...sobremesa(), id: '2026-12-03-alcance-1600', kind: 'alcance', status: 'approved' }, { auto: true })
+    expect(calls()[1]).toMatchObject({ body: { disable_notification: true }, method: 'sendMessage' })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, _init?: RequestInit) =>
+      url.endsWith('editMessageText') ? Response.json({ description: 'message to edit not found', ok: false }, { status: 400 }) : Response.json({ ok: true, result: { message_id: 78 } }),
+    ))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await tellDecision({ ...sobremesa(), status: 'approved', telegram: { messageId: 77 } }, { auto: true })
+    const fetch = vi.mocked(globalThis.fetch)
+    expect(fetch.mock.calls.map(([url]) => String(url).split('/').pop())).toEqual(['editMessageText', 'sendMessage'])
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).disable_notification).toBe(true)
   })
 
   it('tells feeder which message to write the links into', () => {
