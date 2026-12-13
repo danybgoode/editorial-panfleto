@@ -4,7 +4,6 @@ import {
   enhanceReaderImages,
   extractLeadImage,
   fetchOpenGraphImage,
-  fetchOriginalArticleHtml,
   injectLeadImage,
   normalizeLayoutAttributes,
   promoteLazyImages,
@@ -145,8 +144,10 @@ export type ReaderArticle = {
   url: string
 }
 
-export const ARTICLE_TIMEOUT_MS = 15000
-export const THIN_CONTENT_THRESHOLD = 1000
+// Miniflux may use up to 20 seconds for each direct/provider request, in sequence. Keep enough time for
+// the full direct → unwall → WallHop chain and a little transport overhead.
+export const ARTICLE_TIMEOUT_MS = 75000
+export const THIN_CONTENT_THRESHOLD = 2000
 
 export const stripTags = (html: string): string =>
   html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -198,35 +199,31 @@ export const fetchReaderArticle = async (
 
   let content = entry.content || ''
   let readingTime = entry.reading_time || 0
-  let usedOriginal = false
-
-  if (citedUrl) {
-    const original = await fetchOriginalArticleHtml(citedUrl, timeoutMs)
-    if (original && stripTags(original).length > stripTags(content).length) {
-      content = original
-      usedOriginal = true
-    }
-  }
-
-  const dropLinkFarms = aggregator && !usedOriginal
+  let dropLinkFarms = aggregator
   let isThin = isThinAfterCleaning(content, dropLinkFarms)
 
-  // If thin or explicitly requested, trigger Miniflux's autofetch + unwall fallback pipeline.
-  // Aggregator homepages are skipped: fetch-content would scrape Techmeme, not the cited story.
-  if ((isThin || options?.forceFetchOriginal) && !aggregator) {
+  // If thin or explicitly requested, trigger Miniflux's shared fetch pipeline. For aggregator entries,
+  // Miniflux derives the cited publisher URL from the stored link markup instead of scraping the homepage.
+  // That result is not written back into the aggregator entry.
+  if ((isThin || options?.forceFetchOriginal) && (!aggregator || citedUrl)) {
     try {
+      const fetchPath = citedUrl
+        ? `/entries/${entryId}/fetch-content?fetch_cited=true&force_fallback=true`
+        : `/entries/${entryId}/fetch-content?update_content=true&force_fallback=true`
       const scraped = await minifluxFetchAs<{ content?: string; reading_time?: number }>(
         token,
-        `/entries/${entryId}/fetch-content?update_content=true`,
+        fetchPath,
         { timeoutMs },
       )
       if (scraped?.content) {
         if (!isThinAfterCleaning(scraped.content)) {
           content = scraped.content
+          if (citedUrl) dropLinkFarms = false
           if (scraped.reading_time) readingTime = scraped.reading_time
           isThin = false
         } else if (cleanedTextLength(scraped.content) > cleanedTextLength(content, dropLinkFarms)) {
           content = scraped.content
+          if (citedUrl) dropLinkFarms = false
           if (scraped.reading_time) readingTime = scraped.reading_time
           isThin = isThinAfterCleaning(content)
         }
@@ -247,7 +244,7 @@ export const fetchReaderArticle = async (
   // The feed gave us no picture worth using (none, or only share icons and logos). When there is also no body
   // to look at, ask the publisher which picture it uses for the story. Only in this branch: a full article
   // without a hero reads fine, and this costs a request to the source.
-  if (!leadImageUrl && isThin) {
+  if (!leadImageUrl && isThin && !citedUrl) {
     leadImageUrl = await fetchOpenGraphImage(sourceUrl, Math.min(timeoutMs, 5000))
   }
 

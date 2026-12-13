@@ -429,52 +429,12 @@ export const injectLeadImage = (html: string, imageUrl?: string): string => {
   return `<figure class="article-reader-hero"><img alt="" src="${safe}"></figure>${html}`
 }
 
-// --- fetching the source page ---------------------------------------------------------------------------------
-
-export const extractReadableArticleHtml = (pageHtml: string): string => {
-  const withoutChrome = pageHtml
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '')
-
-  const article = withoutChrome.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
-  if (article?.[1] && stripTags(article[1]).length > 200) return article[1]
-
-  const main = withoutChrome.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)
-  if (main?.[1] && stripTags(main[1]).length > 200) return main[1]
-
-  const body = withoutChrome.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)
-  return body?.[1] || withoutChrome
-}
+const HEAD_BYTES = 256 * 1024
 
 const SOURCE_HEADERS = {
   Accept: 'text/html,application/xhtml+xml',
   'User-Agent': 'Mozilla/5.0 (compatible; PanfletoReader/1.0; +https://panfleto.com.mx)',
 }
-
-export const fetchOriginalArticleHtml = async (
-  url: string,
-  timeoutMs: number,
-): Promise<string | undefined> => {
-  try {
-    const response = await fetch(url, {
-      cache: 'no-store',
-      headers: SOURCE_HEADERS,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    if (!response.ok) return undefined
-    const contentType = response.headers.get('content-type') || ''
-    if (!contentType.includes('html') && contentType.length > 0) return undefined
-    const page = await response.text()
-    if (!page) return undefined
-    return extractReadableArticleHtml(page)
-  } catch {
-    return undefined
-  }
-}
-
-const HEAD_BYTES = 256 * 1024
 
 // Reads only as much of a page as its <head> needs: the meta tags live there, the rest is megabytes of markup.
 const readHead = async (response: Response): Promise<string> => {

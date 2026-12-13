@@ -11,6 +11,7 @@ import { SESSION_COOKIE } from '@/lib/personalized/session'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
+export const maxDuration = 90
 
 type PageProps = {
   params: Promise<{
