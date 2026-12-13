@@ -39,11 +39,20 @@ describe('Aggregator detection and URL extraction', () => {
     expect(cited).toBe('https://techcrunch.com/2026/09/29/apple-ios-20-features')
   })
 
+  it('decodes HTML query separators in cited article URLs', () => {
+    expect(extractCitedArticleUrl('<a href="https://nytimes.com/story?a=1&amp;b=2#top">Story</a>')).toBe(
+      'https://nytimes.com/story?a=1&b=2#top',
+    )
+  })
+
   it('skips aggregator and social media links when extracting cited URL', () => {
     const html = `
       <a href="https://techmeme.com/link">Skip Techmeme</a>
       <a href="https://twitter.com/user/status/123">Skip Twitter</a>
       <a href="https://bit.ly/techmeme">Skip bit.ly to Techmeme</a>
+      <a href="https://buff.ly/techmeme">Skip buff.ly</a>
+      <a href="https://youtube.com/watch?v=1">Skip YouTube</a>
+      <a href="https://doubleclick.net/ad">Skip advertisement</a>
       <a href="https://real-article.com/story">Real Article</a>
     `
     const cited = extractCitedArticleUrl(html)
@@ -175,7 +184,7 @@ describe('isThinContent and stripTags', () => {
     expect(stripTags('<p>Hola <strong>mundo</strong></p>')).toBe('Hola mundo')
     expect(isThinContent('')).toBe(true)
     expect(isThinContent('<p>Short excerpt</p>')).toBe(true)
-    expect(isThinContent('<p>' + 'word '.repeat(250) + '</p>')).toBe(false)
+    expect(isThinContent('<p>' + 'word '.repeat(500) + '</p>')).toBe(false)
   })
 })
 
@@ -251,7 +260,52 @@ describe('fetchReaderArticle', () => {
     expect(article.content).toBe(fullScrapedContent)
     expect(article.isThin).toBe(false)
     expect(fetchSpy).toHaveBeenCalledTimes(2)
-    expect(fetchSpy.mock.calls[1][0]).toContain('/entries/55/fetch-content?update_content=true')
+    expect(fetchSpy.mock.calls[1][0]).toContain(
+      '/entries/55/fetch-content?update_content=true&force_fallback=true',
+    )
+  })
+
+  it('fetches a Techmeme citation through Miniflux without updating the aggregator entry', async () => {
+    const entryUrl = 'https://techmeme.com/261213/p3'
+    const citedUrl = 'https://www.nytimes.com/2026/12/13/world/story.html?partner=rss'
+    const fullScrapedContent = '<article><p>' + 'Texto completo de la nota publicada por el diario. '.repeat(60) + '</p></article>'
+    const techmemeContent = `<p>Resumen corto del artículo.</p><a href="${citedUrl.replace('&', '&amp;')}">Fuente</a>`
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url.includes('/entries/77/fetch-content?fetch_cited=true')) {
+        return new Response(JSON.stringify({ content: fullScrapedContent, reading_time: 4 }), { status: 200 })
+      }
+      if (url.includes('/entries/77')) {
+        return new Response(
+          JSON.stringify({
+            content: techmemeContent,
+            feed: { id: 70, site_url: 'https://techmeme.com/', title: 'Techmeme' },
+            id: 77,
+            published_at: '2026-12-13T10:00:00Z',
+            title: 'Story from Techmeme',
+            url: entryUrl,
+          }),
+          { status: 200 },
+        )
+      }
+      if (url === citedUrl) return new Response('Blocked by publisher', { status: 403 })
+      return new Response('Not found', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const article = await fetchReaderArticle(TOKEN, 77)
+
+    expect(article.content).toContain('Texto completo de la nota publicada por el diario.')
+    expect(article.isThin).toBe(false)
+    expect(article.url).toBe(citedUrl)
+    expect(article.permalinkUrl).toBe(entryUrl)
+    // Cited URLs are fetched by Miniflux's guarded scraper path, never directly by the Editorial server.
+    expect(fetchSpy.mock.calls.some(([url]) => url === citedUrl)).toBe(false)
+    const minifluxFetchPath = fetchSpy.mock.calls
+      .map(([url]) => String(url))
+      .find((url) => url.includes('/entries/77/fetch-content'))
+    expect(minifluxFetchPath).toContain('fetch_cited=true')
+    expect(minifluxFetchPath).toContain('force_fallback=true')
+    expect(minifluxFetchPath).not.toContain('update_content=true')
   })
 
   it('degrades gracefully if fetch-content fails and marks isThin true', async () => {

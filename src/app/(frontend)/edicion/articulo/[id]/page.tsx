@@ -14,6 +14,7 @@ import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 // the discussion. Read with the house key, so only entries from the redacción's sources resolve. Cached for
 // an hour per story.
 export const revalidate = 3600
+export const maxDuration = 90
 // Rendered per request, as before 6 Dec 2026: the story comes from Miniflux and the publisher's page with no-store
 // fetches, which fail a static render (made static that day, every story answered 500). Caching these pages needs
 // those fetches cached first.
