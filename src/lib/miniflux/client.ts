@@ -23,6 +23,7 @@ export type MinifluxEntry = {
   id: number
   published_at?: string
   reading_time?: number
+  status?: string
   title: string
   url: string
 }
