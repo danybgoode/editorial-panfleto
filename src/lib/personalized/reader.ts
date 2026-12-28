@@ -140,6 +140,7 @@ export type ReaderArticle = {
   permalinkUrl?: string
   publishedAt: string
   readingTime: number
+  status?: string
   title: string
   url: string
 }
@@ -184,6 +185,8 @@ export const fetchReaderArticle = async (
   entryId: number,
   options?: {
     forceFetchOriginal?: boolean
+    // Only what Miniflux already holds: no trip to the publisher, for the text or for a picture.
+    storedOnly?: boolean
     timeoutMs?: number
   },
 ): Promise<ReaderArticle> => {
@@ -205,7 +208,7 @@ export const fetchReaderArticle = async (
   // If thin or explicitly requested, trigger Miniflux's shared fetch pipeline. For aggregator entries,
   // Miniflux derives the cited publisher URL from the stored link markup instead of scraping the homepage.
   // That result is not written back into the aggregator entry.
-  if ((isThin || options?.forceFetchOriginal) && (!aggregator || citedUrl)) {
+  if (!options?.storedOnly && (isThin || options?.forceFetchOriginal) && (!aggregator || citedUrl)) {
     try {
       const fetchPath = citedUrl
         ? `/entries/${entryId}/fetch-content?fetch_cited=true&force_fallback=true`
@@ -244,7 +247,7 @@ export const fetchReaderArticle = async (
   // The feed gave us no picture worth using (none, or only share icons and logos). When there is also no body
   // to look at, ask the publisher which picture it uses for the story. Only in this branch: a full article
   // without a hero reads fine, and this costs a request to the source.
-  if (!leadImageUrl && isThin && !citedUrl) {
+  if (!options?.storedOnly && !leadImageUrl && isThin && !citedUrl) {
     leadImageUrl = await fetchOpenGraphImage(sourceUrl, Math.min(timeoutMs, 5000))
   }
 
@@ -267,6 +270,7 @@ export const fetchReaderArticle = async (
     permalinkUrl: citedUrl ? entry.url : undefined,
     publishedAt: entry.published_at || new Date().toISOString(),
     readingTime: estimatedReadingTime,
+    status: entry.status,
     title: entry.title,
     url: sourceUrl,
   }
